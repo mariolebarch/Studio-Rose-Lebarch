@@ -1,32 +1,35 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Playfair Display", "Georgia", serif;
-  --font-body: "Poppins", "Segoe UI", sans-serif;
+  /* Paleta inspirada no DESIGN.md (sistema visual estilo Claude/Anthropic):
+     canvas creme quente + coral + navy escuro, display serifado com
+     tracking negativo + corpo em sans humanista. */
+  --font-display: "Cormorant Garamond", "EB Garamond", "Times New Roman", serif;
+  --font-body: "Inter", "Segoe UI", sans-serif;
 
-  --color-blush-50: #fdf6f5;
-  --color-blush-100: #f7e7e9;
-  --color-blush-200: #f0d2d8;
-  --color-blush-300: #e4b3c0;
-  --color-blush-400: #d189a0;
-  --color-rose-500: #b96684;
-  --color-rose-600: #a5486b;
-  --color-rose-700: #8a3a58;
-  --color-rose-800: #6f2e47;
-  --color-rose-900: #4a1f30;
+  --color-blush-50: #faf6ef;
+  --color-blush-100: #efe9de;
+  --color-blush-200: #e8e0d2;
+  --color-blush-300: #ddd2bf;
+  --color-blush-400: #cbb998;
+  --color-rose-500: #d98f6e;
+  --color-rose-600: #cc785c;
+  --color-rose-700: #a9583e;
+  --color-rose-800: #7a4330;
+  --color-rose-900: #181715;
 
-  --color-gold-300: #e9d38a;
-  --color-gold-400: #dcbb5c;
-  --color-gold-500: #d4af37;
-  --color-gold-600: #b3922a;
+  --color-gold-300: #f0c48c;
+  --color-gold-400: #e8a55a;
+  --color-gold-500: #d4903f;
+  --color-gold-600: #b3752f;
 
-  --color-ink-900: #2b2024;
-  --color-ink-700: #4a3b40;
-  --color-ink-500: #79666c;
-  --color-cream-50: #fffdfb;
-  --color-cream-100: #fbf6f2;
+  --color-ink-900: #141413;
+  --color-ink-700: #3d3d3a;
+  --color-ink-500: #6c6a64;
+  --color-cream-50: #faf9f5;
+  --color-cream-100: #f5f0e8;
 
-  --shadow-soft: 0 10px 40px -12px rgba(74, 31, 48, 0.25);
+  --shadow-soft: 0 10px 40px -12px rgba(20, 20, 19, 0.18);
 }
 
 html {
