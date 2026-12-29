@@ -1,7 +1,52 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { KeyRound, ShieldCheck, ShieldOff, Smartphone } from "lucide-react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { KeyRound, ShieldCheck, ShieldOff, Smartphone, type LucideIcon } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { supabase } from "../../lib/supabaseClient";
+
+// text-base no celular evita o zoom automático do iPhone ao focar o campo.
+const inputClass =
+  "w-full min-w-0 h-10 rounded-lg border border-blush-300 bg-white px-3 text-base sm:text-sm text-ink-900 placeholder:text-ink-500/60 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20";
+
+const primaryButton =
+  "inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-10 rounded-full bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2 transition-colors";
+
+const secondaryButton =
+  "inline-flex items-center justify-center gap-2 min-h-10 shrink-0 rounded-full border border-blush-300 hover:border-rose-500 disabled:opacity-60 text-ink-700 text-sm font-medium px-4 py-2 transition-colors";
+
+function Field({ label, className = "", children }: { label: string; className?: string; children: ReactNode }) {
+  return (
+    <label className={`block min-w-0 ${className}`}>
+      <span className="block text-xs font-medium text-ink-500 mb-1">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function CardTitle({ icon: Icon, title, badge }: { icon: LucideIcon; title: string; badge?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <div className="h-8 w-8 shrink-0 rounded-lg bg-blush-100 flex items-center justify-center text-rose-600">
+        <Icon className="h-4 w-4" />
+      </div>
+      <h2 className="font-display text-lg leading-tight text-rose-800">{title}</h2>
+      {badge && <div className="ml-auto shrink-0">{badge}</div>}
+    </div>
+  );
+}
+
+function StatusMessage({ message }: { message: { type: "error" | "success"; text: string } | null }) {
+  if (!message) return null;
+  return (
+    <p
+      role="status"
+      className={`rounded-lg px-3 py-2 text-xs font-medium ${
+        message.type === "error" ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700"
+      }`}
+    >
+      {message.text}
+    </p>
+  );
+}
 
 export function AdminSettings() {
   const changePassword = useAppStore((s) => s.changePassword);
@@ -34,55 +79,49 @@ export function AdminSettings() {
   }
 
   return (
-    <div className="space-y-8 max-w-md">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl text-rose-900">Configurações</h1>
-        <p className="text-sm text-ink-500 mt-1">Altere a senha e a verificação em duas etapas do seu acesso.</p>
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl sm:text-2xl text-rose-900">Configurações</h1>
+          <p className="text-sm text-ink-500">Senha e segurança do seu acesso.</p>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-blush-200 p-6 shadow-soft space-y-4">
-        <div className="flex items-center gap-2 mb-1">
-          <div className="h-9 w-9 rounded-full bg-blush-100 flex items-center justify-center text-rose-600">
-            <KeyRound className="h-4 w-4" />
-          </div>
-          <h2 className="font-display text-lg text-rose-800">Trocar senha</h2>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-ink-500 mb-1">Nova senha</label>
-          <input
-            type="password"
-            required
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-            className="w-full rounded-lg border border-blush-300 px-3 py-2 text-sm"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-medium text-ink-500 mb-1">Confirmar nova senha</label>
-          <input
-            type="password"
-            required
-            value={confirmNext}
-            onChange={(e) => setConfirmNext(e.target.value)}
-            className="w-full rounded-lg border border-blush-300 px-3 py-2 text-sm"
-          />
-        </div>
-
-        {message && (
-          <p className={`text-xs ${message.type === "error" ? "text-red-600" : "text-green-600"}`}>{message.text}</p>
-        )}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="rounded-full bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 transition-colors"
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white rounded-2xl border border-blush-200 p-4 sm:p-5 shadow-soft space-y-3"
         >
-          {loading ? "Salvando..." : "Salvar nova senha"}
-        </button>
-      </form>
+          <CardTitle icon={KeyRound} title="Trocar senha" />
 
-      <TwoFactorSection />
+          <Field label="Nova senha (mínimo 6 caracteres)">
+            <input
+              type="password"
+              required
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Confirmar nova senha">
+            <input
+              type="password"
+              required
+              value={confirmNext}
+              onChange={(e) => setConfirmNext(e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+
+          <StatusMessage message={message} />
+
+          <button type="submit" disabled={loading} className={primaryButton}>
+            {loading ? "Salvando..." : "Salvar nova senha"}
+          </button>
+        </form>
+
+        <TwoFactorSection />
+      </div>
     </div>
   );
 }
@@ -169,43 +208,38 @@ function TwoFactorSection() {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-blush-200 p-6 shadow-soft space-y-4">
-      <div className="flex items-center gap-2 mb-1">
-        <div className="h-9 w-9 rounded-full bg-blush-100 flex items-center justify-center text-rose-600">
-          <ShieldCheck className="h-4 w-4" />
-        </div>
-        <h2 className="font-display text-lg text-rose-800">Verificação em duas etapas (2FA)</h2>
-      </div>
-
-      <p className="text-xs text-ink-500">
-        Adiciona uma segunda camada de segurança: além da senha, um código de 6 dígitos gerado por um
-        aplicativo autenticador (Google Authenticator, Authy, etc.) é exigido a cada login.
-      </p>
+    <div className="bg-white rounded-2xl border border-blush-200 p-4 sm:p-5 shadow-soft space-y-3">
+      <CardTitle
+        icon={ShieldCheck}
+        title="Verificação em duas etapas"
+        badge={
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+              mfaEnrolled ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-800"
+            }`}
+          >
+            {mfaEnrolled ? "Ativada" : "Desativada"}
+          </span>
+        }
+      />
 
       {!enrolling && (
         <>
-          {message && (
-            <p className={`text-xs ${message.type === "error" ? "text-red-600" : "text-green-600"}`}>
-              {message.text}
-            </p>
-          )}
+          <p className="text-xs text-ink-500 leading-relaxed">
+            Além da senha, o login pede um código de 6 dígitos gerado por um aplicativo autenticador
+            (Google Authenticator, Authy, etc.).
+          </p>
+          <StatusMessage message={message} />
           {mfaEnrolled ? (
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-green-50 border border-green-200 px-4 py-3">
-              <p className="text-sm text-green-700 font-medium">2FA está ativado nesta conta.</p>
-              <button
-                onClick={handleDisable}
-                disabled={loading}
-                className="inline-flex items-center gap-1.5 rounded-full border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-60 text-xs font-semibold px-3 py-1.5 transition-colors"
-              >
-                <ShieldOff className="h-3.5 w-3.5" /> Desativar
-              </button>
-            </div>
-          ) : (
             <button
-              onClick={handleStart}
+              onClick={handleDisable}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-full bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 transition-colors"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-10 rounded-full border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-60 text-sm font-semibold px-5 py-2 transition-colors"
             >
+              <ShieldOff className="h-4 w-4" /> Desativar 2FA
+            </button>
+          ) : (
+            <button onClick={handleStart} disabled={loading} className={primaryButton}>
               <Smartphone className="h-4 w-4" /> {loading ? "Preparando..." : "Ativar 2FA"}
             </button>
           )}
@@ -213,48 +247,53 @@ function TwoFactorSection() {
       )}
 
       {enrolling && qrCode && (
-        <form onSubmit={handleConfirm} className="space-y-4">
-          <p className="text-sm text-ink-700">
-            Escaneie o QR code com seu aplicativo autenticador e digite o código gerado para confirmar.
+        <form onSubmit={handleConfirm} className="space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">
+            1. Cadastre no aplicativo autenticador
           </p>
-          <div className="flex justify-center">
-            <img src={qrCode} alt="QR code para configurar o 2FA" className="h-44 w-44 rounded-lg border border-blush-200" />
+          {/* No celular não dá para escanear a própria tela, então a chave vem antes do QR code. */}
+          <div className="flex flex-col gap-3">
+            {secret && (
+              <div className="sm:order-2">
+                <p className="text-xs text-ink-700 mb-1">
+                  Está no celular? Toque na chave para selecionar, copie e cole no aplicativo:
+                </p>
+                <p className="rounded-lg border border-blush-300 bg-blush-50 px-3 py-2 font-mono text-sm text-ink-900 break-all select-all">
+                  {secret}
+                </p>
+              </div>
+            )}
+            <div className="sm:order-1">
+              <p className="text-xs text-ink-700 mb-1">Em outro aparelho? Escaneie o QR code:</p>
+              <img
+                src={qrCode}
+                alt="QR code para configurar o 2FA"
+                className="mx-auto h-40 w-40 rounded-lg border border-blush-200 bg-white"
+              />
+            </div>
           </div>
-          {secret && (
-            <p className="text-xs text-ink-500 text-center break-all">
-              Não conseguiu escanear? Digite manualmente esta chave: <span className="font-mono">{secret}</span>
-            </p>
-          )}
-          <input
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            placeholder="000000"
-            autoFocus
-            required
-            className="w-full rounded-xl border border-blush-300 px-4 py-2.5 text-center text-lg tracking-[0.3em] font-mono focus:outline-none focus:ring-2 focus:ring-rose-400"
-          />
-          {message && (
-            <p className={`text-xs ${message.type === "error" ? "text-red-600" : "text-green-600"}`}>
-              {message.text}
-            </p>
-          )}
-          <div className="flex gap-3">
-            <button
-              type="submit"
-              disabled={loading || code.length !== 6}
-              className="flex-1 rounded-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold py-2.5 text-sm transition-colors"
-            >
+          <label className="block">
+            <span className="block text-xs font-semibold uppercase tracking-wide text-ink-500 mb-1">
+              2. Digite o código gerado
+            </span>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder="000000"
+              autoFocus
+              required
+              className="w-full h-12 rounded-lg border border-blush-300 bg-white px-4 text-center text-lg tracking-[0.3em] font-mono focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
+            />
+          </label>
+          <StatusMessage message={message} />
+          <div className="flex items-center gap-2">
+            <button type="submit" disabled={loading || code.length !== 6} className={primaryButton}>
               {loading ? "Confirmando..." : "Confirmar e ativar"}
             </button>
-            <button
-              type="button"
-              onClick={handleCancelEnroll}
-              disabled={loading}
-              className="rounded-full border border-blush-300 text-ink-700 text-sm font-medium px-5 py-2.5 transition-colors"
-            >
+            <button type="button" onClick={handleCancelEnroll} disabled={loading} className={secondaryButton}>
               Cancelar
             </button>
           </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ClipboardList, UserCog, CalendarClock, Download } from "lucide-react";
+import { ClipboardList, Download } from "lucide-react";
 import { useAppStore, type AuditLogEntry } from "../../store/useAppStore";
 
 const actionLabels: Record<AuditLogEntry["action"], string> = {
@@ -87,6 +87,38 @@ function exportCsv(entries: AuditLogEntry[]) {
   URL.revokeObjectURL(url);
 }
 
+const filterOptions = [
+  { value: "all", label: "Tudo" },
+  { value: "appointments", label: "Agendamentos" },
+  { value: "professionals", label: "Profissionais" },
+] as const;
+
+const actionBadgeClass: Record<AuditLogEntry["action"], string> = {
+  insert: "bg-green-100 text-green-700",
+  update: "bg-amber-100 text-amber-800",
+  delete: "bg-red-100 text-red-700",
+};
+
+function ActionBadge({ action }: { action: AuditLogEntry["action"] }) {
+  return (
+    <span className={`inline-block shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${actionBadgeClass[action]}`}>
+      {actionLabels[action]}
+    </span>
+  );
+}
+
+function ChangeList({ entry }: { entry: AuditLogEntry }) {
+  const lines = summarize(entry);
+  if (lines.length === 0) return null;
+  return (
+    <ul className="space-y-0.5 text-xs text-ink-700">
+      {lines.map((line, i) => (
+        <li key={i} className="[overflow-wrap:anywhere]">{line}</li>
+      ))}
+    </ul>
+  );
+}
+
 export function AdminAuditLog() {
   const auditLog = useAppStore((s) => s.auditLog);
   const fetchAuditLog = useAppStore((s) => s.fetchAuditLog);
@@ -102,69 +134,96 @@ export function AdminAuditLog() {
   );
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl text-rose-900">Registro de auditoria</h1>
-          <p className="text-sm text-ink-500 mt-1">
-            Quem alterou o quê e quando, em agendamentos e profissionais.
-          </p>
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl sm:text-2xl text-rose-900">Auditoria</h1>
+          <p className="text-sm text-ink-500">Quem alterou o quê e quando.</p>
         </div>
-        <div className="flex items-center gap-3">
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value as typeof filter)}
-            className="rounded-lg border border-blush-300 px-3 py-2 text-sm"
-          >
-            <option value="all">Tudo</option>
-            <option value="appointments">Só agendamentos</option>
-            <option value="professionals">Só profissionais</option>
-          </select>
+        <button
+          onClick={() => exportCsv(filtered)}
+          disabled={filtered.length === 0}
+          className="inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-2 min-h-10 rounded-full border border-blush-300 bg-white hover:border-rose-500 disabled:opacity-50 text-ink-700 text-sm font-medium px-4 py-2 transition-colors"
+        >
+          <Download className="h-4 w-4" /> Exportar CSV
+        </button>
+      </div>
+
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-blush-100 p-1 sm:max-w-md" role="group" aria-label="Filtrar registros">
+        {filterOptions.map((o) => (
           <button
-            onClick={() => exportCsv(filtered)}
-            disabled={filtered.length === 0}
-            className="inline-flex items-center gap-2 rounded-full border border-blush-300 hover:border-rose-400 disabled:opacity-50 text-ink-700 text-sm font-medium px-4 py-2 transition-colors"
+            key={o.value}
+            type="button"
+            aria-pressed={filter === o.value}
+            onClick={() => setFilter(o.value)}
+            className={`min-h-10 rounded-lg px-1 text-xs font-semibold transition-colors ${
+              filter === o.value ? "bg-white text-rose-700 shadow-sm" : "text-ink-500"
+            }`}
           >
-            <Download className="h-4 w-4" /> Exportar CSV
+            {o.label}
           </button>
-        </div>
+        ))}
       </div>
 
-      <div className="bg-white rounded-2xl border border-blush-200 shadow-soft divide-y divide-blush-100">
-        {filtered.length === 0 && (
-          <p className="text-sm text-ink-500 p-8 text-center">Nenhum registro encontrado.</p>
-        )}
-        {filtered.map((entry) => {
-          const lines = summarize(entry);
-          const Icon = entry.entityType === "professionals" ? UserCog : CalendarClock;
-          return (
-            <div key={entry.id} className="flex items-start gap-3 px-5 py-4">
-              <div className="h-9 w-9 rounded-full bg-blush-100 flex items-center justify-center text-rose-600 shrink-0 mt-0.5">
-                <Icon className="h-4 w-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-ink-900">
-                  <span className="font-semibold">{entry.actorEmail ?? "Sistema"}</span>{" "}
-                  {actionLabels[entry.action]} {entityLabels[entry.entityType] ?? entry.entityType}
-                </p>
-                {lines.length > 0 && (
-                  <ul className="mt-1 space-y-0.5">
-                    {lines.map((line, i) => (
-                      <li key={i} className="text-xs text-ink-500">{line}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <span className="text-xs text-ink-500 shrink-0 whitespace-nowrap">
-                {new Date(entry.createdAt).toLocaleString("pt-BR")}
-              </span>
+      <div className="bg-white rounded-2xl border border-blush-200 shadow-soft overflow-hidden">
+        {filtered.length === 0 ? (
+          <p className="text-sm text-ink-500 p-6 text-center">Nenhum registro encontrado.</p>
+        ) : (
+          <>
+            {/* Celular: lista de cartões, sem rolagem lateral */}
+            <div className="sm:hidden divide-y divide-blush-100">
+              {filtered.map((entry) => (
+                <div key={entry.id} className="px-4 py-2.5 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <ActionBadge action={entry.action} />
+                    <span className="min-w-0 truncate text-sm font-medium text-ink-900">
+                      {entityLabels[entry.entityType] ?? entry.entityType}
+                    </span>
+                    <span className="ml-auto shrink-0 text-xs text-ink-500 tabular-nums">
+                      {new Date(entry.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+                    </span>
+                  </div>
+                  <ChangeList entry={entry} />
+                  <p className="text-xs text-ink-500 truncate">por {entry.actorEmail ?? "Sistema"}</p>
+                </div>
+              ))}
             </div>
-          );
-        })}
+
+            {/* Tablet/desktop: tabela completa */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-blush-50 text-ink-500 text-xs uppercase tracking-wide">
+                  <tr>
+                    <th className="text-left font-semibold px-4 py-2.5">Data/hora</th>
+                    <th className="text-left font-semibold px-4 py-2.5">Ação</th>
+                    <th className="text-left font-semibold px-4 py-2.5">Detalhes</th>
+                    <th className="text-left font-semibold px-4 py-2.5">Quem</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((entry) => (
+                    <tr key={entry.id} className="border-t border-blush-100 align-top">
+                      <td className="px-4 py-2.5 text-xs text-ink-500 whitespace-nowrap tabular-nums">
+                        {new Date(entry.createdAt).toLocaleString("pt-BR")}
+                      </td>
+                      <td className="px-4 py-2.5 whitespace-nowrap text-ink-900">
+                        <ActionBadge action={entry.action} /> {entityLabels[entry.entityType] ?? entry.entityType}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <ChangeList entry={entry} />
+                      </td>
+                      <td className="px-4 py-2.5 text-xs text-ink-700">{entry.actorEmail ?? "Sistema"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
 
-      <p className="text-xs text-ink-500 flex items-center gap-1.5">
-        <ClipboardList className="h-3.5 w-3.5" /> Mostrando os 200 registros mais recentes.
+      <p className="px-1 text-xs text-ink-500 flex items-center gap-1.5">
+        <ClipboardList className="h-3.5 w-3.5 shrink-0" /> Mostrando os 200 registros mais recentes.
       </p>
     </div>
   );
