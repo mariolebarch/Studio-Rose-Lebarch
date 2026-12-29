@@ -1,8 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Ban, Users, Wallet } from "lucide-react";
-import { useAppStore } from "../../store/useAppStore";
+import { CalendarDays, Ban, Users, Wallet, ChevronRight } from "lucide-react";
+import { useAppStore, type Appointment } from "../../store/useAppStore";
 import { toDateInputValue, formatDateBR } from "../../utils/slots";
+
+// O index.css aplica a fonte serifada a todo h2; o "!" devolve a fonte do corpo aos rótulos.
+const sectionLabelClass = "font-body! text-xs font-semibold uppercase tracking-wide text-ink-500";
 
 export function AdminDashboard() {
   const appointments = useAppStore((s) => s.appointments);
@@ -66,25 +69,50 @@ export function AdminDashboard() {
     return professionals.find((p) => p.id === id)?.name ?? "";
   }
 
+  const upcomingByDate = useMemo(() => {
+    const groups = new Map<string, Appointment[]>();
+    for (const a of upcoming) groups.set(a.date, [...(groups.get(a.date) ?? []), a]);
+    return [...groups];
+  }, [upcoming]);
+
   const stats = [
     { label: "Agendamentos hoje", value: todayAppointments.length, icon: CalendarDays },
-    { label: "Próximos 7 dias", value: `R$ ${weekRevenue.toFixed(2).replace(".", ",")}`, icon: Wallet },
-    { label: "Clientes distintas (total)", value: new Set(scopedAppointments.map((a) => a.clientPhone)).size, icon: Users },
+    { label: "Previsto em 7 dias", value: `R$ ${weekRevenue.toFixed(2).replace(".", ",")}`, icon: Wallet },
+    { label: "Clientes (total)", value: new Set(scopedAppointments.map((a) => a.clientPhone)).size, icon: Users },
     { label: "Bloqueios ativos", value: scopedBlockedDates.length, icon: Ban },
   ];
 
+  function appointmentRow(a: Appointment) {
+    return (
+      <li key={a.id} className="flex items-center gap-3 py-2.5">
+        <div className="w-12 shrink-0 tabular-nums">
+          <p className="text-sm font-semibold text-rose-700 leading-tight">{a.startTime}</p>
+          <p className="text-xs text-ink-500 leading-tight">{a.endTime}</p>
+        </div>
+        <div className="min-w-0 flex-1 border-l-2 border-blush-200 pl-3">
+          <p className="text-sm font-semibold text-ink-900 truncate">{a.clientName}</p>
+          <p className="text-xs text-ink-500">
+            {serviceName(a.serviceIds)}
+            {activeFilter === "all" && ` · ${professionalName(a.professionalId)}`}
+          </p>
+        </div>
+      </li>
+    );
+  }
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl text-rose-900">Olá, {currentProfessional?.name} 👋</h1>
-          <p className="text-sm text-ink-500 mt-1">Aqui está o resumo da sua agenda.</p>
+          <h1 className="font-display text-xl sm:text-2xl text-rose-900">Olá, {currentProfessional?.name}</h1>
+          <p className="text-sm text-ink-500 first-letter:uppercase">{formatDateBR(todayStr)}</p>
         </div>
         {isAdmin && (
           <select
             value={filterProfessionalId}
             onChange={(e) => setFilterProfessionalId(e.target.value)}
-            className="rounded-lg border border-blush-300 px-3 py-2 text-sm"
+            aria-label="Filtrar por profissional"
+            className="h-10 w-full sm:w-56 rounded-lg border border-blush-300 bg-white px-3 text-base sm:text-sm text-ink-900 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
           >
             <option value="all">Todas as profissionais</option>
             {professionals.map((p) => (
@@ -94,69 +122,54 @@ export function AdminDashboard() {
         )}
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Números na fonte do corpo: a serifada usa algarismos antigos, ruins de comparar. */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {stats.map((s) => (
-          <div key={s.label} className="bg-white rounded-2xl border border-blush-200 p-5 shadow-soft">
-            <div className="h-9 w-9 rounded-full bg-blush-100 flex items-center justify-center text-rose-600 mb-3">
-              <s.icon className="h-5 w-5" />
+          <div key={s.label} className="min-w-0 bg-white rounded-2xl border border-blush-200 p-3 sm:p-4 shadow-sm">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs text-ink-500">{s.label}</p>
+              <s.icon className="h-4 w-4 shrink-0 text-rose-600" />
             </div>
-            <p className="font-display text-2xl text-rose-800">{s.value}</p>
-            <p className="text-xs text-ink-500 mt-0.5">{s.label}</p>
+            <p className="mt-1 text-lg sm:text-xl font-semibold tabular-nums text-ink-900 break-words">{s.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-blush-200 p-6 shadow-soft">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg text-rose-800">Hoje</h2>
-            <Link to="/admin/agenda" className="text-xs font-semibold text-rose-600 hover:text-rose-700">
-              Ver agenda completa
+      <div className="grid lg:grid-cols-2 lg:items-start gap-4">
+        <section className="bg-white rounded-2xl border border-blush-200 p-4 sm:p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className={sectionLabelClass}>Hoje</h2>
+            <Link
+              to="/admin/agenda"
+              className="-my-2 -mr-1 inline-flex items-center gap-0.5 min-h-10 px-1 text-sm font-semibold text-rose-600 hover:text-rose-700"
+            >
+              Ver agenda <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
           {todayAppointments.length === 0 ? (
-            <p className="text-sm text-ink-500">Nenhum agendamento para hoje.</p>
+            <p className="mt-2 text-sm text-ink-500">Nenhum agendamento para hoje.</p>
           ) : (
-            <ul className="space-y-3">
-              {todayAppointments.map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-3 border-b border-blush-100 pb-3 last:border-0 last:pb-0">
-                  <div>
-                    <p className="text-sm font-semibold text-ink-900">{a.clientName}</p>
-                    <p className="text-xs text-ink-500">
-                      {serviceName(a.serviceIds)}
-                      {activeFilter === "all" && ` · ${professionalName(a.professionalId)}`}
-                    </p>
-                  </div>
-                  <span className="text-sm font-semibold text-rose-600 shrink-0">{a.startTime}</span>
-                </li>
-              ))}
-            </ul>
+            <ul className="mt-1.5 -mb-2.5 divide-y divide-blush-100">{todayAppointments.map(appointmentRow)}</ul>
           )}
-        </div>
+        </section>
 
-        <div className="bg-white rounded-2xl border border-blush-200 p-6 shadow-soft">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-lg text-rose-800">Próximos agendamentos</h2>
-          </div>
+        <section className="bg-white rounded-2xl border border-blush-200 p-4 sm:p-5 shadow-sm">
+          <h2 className={sectionLabelClass}>Próximos agendamentos</h2>
           {upcoming.length === 0 ? (
-            <p className="text-sm text-ink-500">Nenhum agendamento futuro.</p>
+            <p className="mt-2 text-sm text-ink-500">Nenhum agendamento futuro.</p>
           ) : (
-            <ul className="space-y-3">
-              {upcoming.map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-3 border-b border-blush-100 pb-3 last:border-0 last:pb-0">
-                  <div>
-                    <p className="text-sm font-semibold text-ink-900">{a.clientName}</p>
-                    <p className="text-xs text-ink-500">
-                      {serviceName(a.serviceIds)} · {formatDateBR(a.date)}
-                      {activeFilter === "all" && ` · ${professionalName(a.professionalId)}`}
-                    </p>
-                  </div>
-                  <span className="text-sm font-semibold text-rose-600 shrink-0">{a.startTime}</span>
-                </li>
+            <div className="mt-2.5 -mb-2.5 space-y-1">
+              {upcomingByDate.map(([date, items]) => (
+                <div key={date}>
+                  <p className="rounded-lg bg-blush-50 px-2.5 py-1.5 text-xs font-medium text-ink-700 first-letter:uppercase">
+                    {date === todayStr ? "Hoje" : formatDateBR(date)}
+                  </p>
+                  <ul className="divide-y divide-blush-100">{items.map(appointmentRow)}</ul>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );
