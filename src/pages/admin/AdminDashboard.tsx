@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CalendarDays, Ban, Users, Wallet, ChevronRight, ChevronDown } from "lucide-react";
 import { useAppStore, type Appointment } from "../../store/useAppStore";
 import { toDateInputValue, formatDateBR } from "../../utils/slots";
+import { DayPicker, MonthPicker, RangePicker } from "../../components/admin/PeriodPicker";
 
 type RevenueMode = "dia" | "mes" | "periodo";
 
@@ -260,38 +261,10 @@ export function AdminDashboard() {
         </div>
 
         <div className="mt-3">
-          {revenueMode === "dia" && (
-            <input
-              type="date"
-              value={revenueDay}
-              onChange={(e) => setRevenueDay(e.target.value)}
-              className="h-10 w-full sm:w-48 rounded-lg border border-blush-300 bg-white px-3 text-base sm:text-sm text-ink-900 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
-            />
-          )}
-          {revenueMode === "mes" && (
-            <input
-              type="month"
-              value={revenueMonth}
-              onChange={(e) => setRevenueMonth(e.target.value)}
-              className="h-10 w-full sm:w-48 rounded-lg border border-blush-300 bg-white px-3 text-base sm:text-sm text-ink-900 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
-            />
-          )}
+          {revenueMode === "dia" && <DayPicker value={revenueDay} onChange={setRevenueDay} />}
+          {revenueMode === "mes" && <MonthPicker value={revenueMonth} onChange={setRevenueMonth} />}
           {revenueMode === "periodo" && (
-            <div className="flex items-center gap-2">
-              <input
-                type="date"
-                value={revenueFrom}
-                onChange={(e) => setRevenueFrom(e.target.value)}
-                className="h-10 w-full rounded-lg border border-blush-300 bg-white px-3 text-base sm:text-sm text-ink-900 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
-              />
-              <span className="text-xs text-ink-500 shrink-0">até</span>
-              <input
-                type="date"
-                value={revenueTo}
-                onChange={(e) => setRevenueTo(e.target.value)}
-                className="h-10 w-full rounded-lg border border-blush-300 bg-white px-3 text-base sm:text-sm text-ink-900 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
-              />
-            </div>
+            <RangePicker from={revenueFrom} to={revenueTo} onChange={(f, t) => { setRevenueFrom(f); setRevenueTo(t); }} />
           )}
         </div>
 
