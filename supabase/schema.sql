@@ -223,6 +223,40 @@ create policy "appointments_update_staff" on appointments for update
     or professional_id = (select id from professionals where lower(email) = lower(auth.jwt() ->> 'email'))
   );
 
+-- Lê a linha antiga do agendamento sem passar pela RLS de novo (função
+-- "security definer"), evitando recursão da política abaixo nela mesma.
+create or replace function appointment_fields_match(
+  p_id uuid,
+  p_professional_id uuid,
+  p_service_ids text[],
+  p_date date,
+  p_start_time text,
+  p_end_time text,
+  p_client_name text,
+  p_client_phone text,
+  p_client_id uuid,
+  p_notes text
+) returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from appointments a2
+    where a2.id = p_id
+      and a2.professional_id = p_professional_id
+      and a2.service_ids = p_service_ids
+      and a2.date = p_date
+      and a2.start_time = p_start_time
+      and a2.end_time = p_end_time
+      and a2.client_name = p_client_name
+      and a2.client_phone = p_client_phone
+      and a2.client_id = p_client_id
+      and coalesce(a2.notes, '') = coalesce(p_notes, '')
+  );
+$$;
+
 create policy "appointments_update_client_cancel" on appointments for update
   using (
     client_id = (select id from clients where auth_user_id = auth.uid())
@@ -230,15 +264,10 @@ create policy "appointments_update_client_cancel" on appointments for update
   with check (
     client_id = (select id from clients where auth_user_id = auth.uid())
     and status = 'cancelado'
-    and professional_id = (select a2.professional_id from appointments a2 where a2.id = appointments.id)
-    and service_ids = (select a2.service_ids from appointments a2 where a2.id = appointments.id)
-    and date = (select a2.date from appointments a2 where a2.id = appointments.id)
-    and start_time = (select a2.start_time from appointments a2 where a2.id = appointments.id)
-    and end_time = (select a2.end_time from appointments a2 where a2.id = appointments.id)
-    and client_name = (select a2.client_name from appointments a2 where a2.id = appointments.id)
-    and client_phone = (select a2.client_phone from appointments a2 where a2.id = appointments.id)
-    and client_id = (select a2.client_id from appointments a2 where a2.id = appointments.id)
-    and coalesce(notes, '') = (select coalesce(a2.notes, '') from appointments a2 where a2.id = appointments.id)
+    and appointment_fields_match(
+      id, professional_id, service_ids, date, start_time, end_time,
+      client_name, client_phone, client_id, notes
+    )
   );
 
 create policy "appointments_delete" on appointments for delete
