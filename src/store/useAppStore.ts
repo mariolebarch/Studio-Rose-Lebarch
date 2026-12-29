@@ -99,6 +99,10 @@ interface AppState {
   addAppointment: (
     a: Omit<Appointment, "id" | "createdAt" | "status"> & { clientId?: string }
   ) => Promise<ActionResult & { appointment?: Appointment }>;
+  updateAppointment: (
+    id: string,
+    patch: Partial<Omit<Appointment, "id" | "createdAt" | "status">>
+  ) => Promise<ActionResult>;
   cancelAppointment: (id: string) => Promise<ActionResult>;
   deleteAppointment: (id: string) => Promise<ActionResult>;
   fetchAppointments: () => Promise<void>;
@@ -525,6 +529,24 @@ export const useAppStore = create<AppState>()((set, get) => ({
       set((s) => ({ appointments: [...s.appointments, appointment] }));
     }
     return { ok: true, appointment };
+  },
+
+  updateAppointment: async (id, patch) => {
+    const payload: Record<string, unknown> = {};
+    if (patch.professionalId !== undefined) payload.professional_id = patch.professionalId;
+    if (patch.serviceIds !== undefined) payload.service_ids = patch.serviceIds;
+    if (patch.date !== undefined) payload.date = patch.date;
+    if (patch.startTime !== undefined) payload.start_time = patch.startTime;
+    if (patch.endTime !== undefined) payload.end_time = patch.endTime;
+    if (patch.clientName !== undefined) payload.client_name = patch.clientName;
+    if (patch.clientPhone !== undefined) payload.client_phone = patch.clientPhone;
+    if (patch.notes !== undefined) payload.notes = patch.notes ?? null;
+
+    const { data, error } = await supabase.from("appointments").update(payload).eq("id", id).select().single();
+    if (error) return { ok: false, error: error.message };
+    const appointment = mapAppointmentRow(data);
+    set((s) => ({ appointments: s.appointments.map((a) => (a.id === id ? appointment : a)) }));
+    return { ok: true };
   },
 
   cancelAppointment: async (id) => {

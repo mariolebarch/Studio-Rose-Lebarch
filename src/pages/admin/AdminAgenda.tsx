@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Trash2, XCircle, Phone, Plus, X, BellRing, Check } from "lucide-react";
+import { Trash2, XCircle, Phone, Plus, X, BellRing, Check, Pencil } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { formatDateBR, toDateInputValue } from "../../utils/slots";
 import { serviceCategories } from "../../data/services";
@@ -15,6 +15,7 @@ export function AdminAgenda() {
   const cancelAppointment = useAppStore((s) => s.cancelAppointment);
   const deleteAppointment = useAppStore((s) => s.deleteAppointment);
   const addAppointment = useAppStore((s) => s.addAppointment);
+  const updateAppointment = useAppStore((s) => s.updateAppointment);
 
   const [filterDate, setFilterDate] = useState(toDateInputValue(new Date()));
   const [showAll, setShowAll] = useState(false);
@@ -34,6 +35,7 @@ export function AdminAgenda() {
   const [manualForm, setManualForm] = useState(emptyManualForm);
   const [manualError, setManualError] = useState("");
   const [manualSubmitting, setManualSubmitting] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isAdmin && currentProfessional) {
@@ -64,6 +66,13 @@ export function AdminAgenda() {
   function appointmentActions(a: (typeof list)[number]) {
     return (
       <div className="flex items-center gap-2">
+        <button
+          onClick={() => openEditForm(a)}
+          title="Editar"
+          className="p-1.5 rounded-lg text-ink-500 hover:text-rose-600 hover:bg-blush-50"
+        >
+          <Pencil className="h-4 w-4" />
+        </button>
         {a.status === "confirmado" && (
           <a
             href={whatsappLinkToPhone(
@@ -134,8 +143,30 @@ export function AdminAgenda() {
 
   function openManualForm() {
     setManualForm(emptyManualForm());
+    setEditingId(null);
     setManualError("");
     setShowManualForm(true);
+  }
+
+  function openEditForm(a: (typeof list)[number]) {
+    setManualForm({
+      professionalId: a.professionalId,
+      serviceIds: a.serviceIds,
+      date: a.date,
+      time: a.startTime,
+      clientName: a.clientName,
+      clientPhone: a.clientPhone,
+      notes: a.notes ?? "",
+    });
+    setEditingId(a.id);
+    setManualError("");
+    setShowManualForm(true);
+  }
+
+  function closeManualForm() {
+    setShowManualForm(false);
+    setEditingId(null);
+    setManualForm(emptyManualForm());
   }
 
   async function handleManualSubmit() {
@@ -162,8 +193,7 @@ export function AdminAgenda() {
     const totalEnd = totalStart + manualTotalDuration;
     const endTime = `${Math.floor(totalEnd / 60).toString().padStart(2, "0")}:${(totalEnd % 60).toString().padStart(2, "0")}`;
 
-    setManualSubmitting(true);
-    const result = await addAppointment({
+    const payload = {
       professionalId: manualForm.professionalId,
       serviceIds: manualForm.serviceIds,
       date: manualForm.date,
@@ -172,19 +202,21 @@ export function AdminAgenda() {
       clientName: manualForm.clientName.trim(),
       clientPhone: manualForm.clientPhone.trim(),
       notes: manualForm.notes.trim() || undefined,
-    });
+    };
+
+    setManualSubmitting(true);
+    const result = editingId ? await updateAppointment(editingId, payload) : await addAppointment(payload);
     setManualSubmitting(false);
 
     if (!result.ok) {
       setManualError(
-        `Não foi possível criar o agendamento. Tente novamente.${
+        `Não foi possível ${editingId ? "salvar as alterações" : "criar o agendamento"}. Tente novamente.${
           result.error ? ` (detalhe técnico: ${result.error})` : ""
         }`
       );
       return;
     }
-    setShowManualForm(false);
-    setManualForm(emptyManualForm());
+    closeManualForm();
   }
 
   return (
@@ -207,9 +239,11 @@ export function AdminAgenda() {
       {showManualForm && (
         <div className="bg-white rounded-2xl border border-blush-200 p-6 shadow-soft space-y-6 animate-fade-up">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg text-rose-800">Marcar horário manualmente</h2>
+            <h2 className="font-display text-lg text-rose-800">
+              {editingId ? "Editar agendamento" : "Marcar horário manualmente"}
+            </h2>
             <button
-              onClick={() => setShowManualForm(false)}
+              onClick={closeManualForm}
               className="p-1.5 rounded-lg text-ink-500 hover:text-rose-600 hover:bg-blush-50"
               aria-label="Fechar"
             >
@@ -321,16 +355,34 @@ export function AdminAgenda() {
 
           {manualForm.professionalId && manualSelectedServices.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-ink-500 mb-2">
-                Horário disponível em {formatDateBR(manualForm.date)}
-              </p>
-              <TimeSlotGrid
-                professionalId={manualForm.professionalId}
-                date={manualForm.date}
-                durationMin={manualTotalDuration}
-                selectedTime={manualForm.time}
-                onSelect={(t) => setManualForm((f) => ({ ...f, time: t }))}
-              />
+              {editingId ? (
+                <div>
+                  <label className="block text-xs font-medium text-ink-500 mb-1">Horário de início</label>
+                  <input
+                    type="time"
+                    value={manualForm.time ?? ""}
+                    onChange={(e) => setManualForm((f) => ({ ...f, time: e.target.value }))}
+                    className="w-full sm:w-48 rounded-lg border border-blush-300 px-3 py-2 text-sm"
+                  />
+                  <p className="mt-1.5 text-xs text-ink-500">
+                    Ao editar, o horário é digitado diretamente (a grade de horários livres não considera este
+                    próprio agendamento como ocupado).
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <p className="text-xs font-medium text-ink-500 mb-2">
+                    Horário disponível em {formatDateBR(manualForm.date)}
+                  </p>
+                  <TimeSlotGrid
+                    professionalId={manualForm.professionalId}
+                    date={manualForm.date}
+                    durationMin={manualTotalDuration}
+                    selectedTime={manualForm.time}
+                    onSelect={(t) => setManualForm((f) => ({ ...f, time: t }))}
+                  />
+                </>
+              )}
             </div>
           )}
 
@@ -342,12 +394,9 @@ export function AdminAgenda() {
               disabled={manualSubmitting}
               className="inline-flex items-center gap-2 rounded-full bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 transition-colors"
             >
-              {manualSubmitting ? "Salvando..." : "Confirmar agendamento"}
+              {manualSubmitting ? "Salvando..." : editingId ? "Salvar alterações" : "Confirmar agendamento"}
             </button>
-            <button
-              onClick={() => setShowManualForm(false)}
-              className="text-sm font-medium text-ink-500 hover:text-rose-600"
-            >
+            <button onClick={closeManualForm} className="text-sm font-medium text-ink-500 hover:text-rose-600">
               Cancelar
             </button>
           </div>
