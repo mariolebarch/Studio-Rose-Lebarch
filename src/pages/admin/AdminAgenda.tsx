@@ -137,7 +137,9 @@ export function AdminAgenda() {
     setManualForm((f) => ({
       ...f,
       serviceIds: f.serviceIds.includes(id) ? f.serviceIds.filter((x) => x !== id) : [...f.serviceIds, id],
-      time: null,
+      // Ao editar, mantém o horário já marcado (ela digita um novo só se quiser);
+      // ao criar um agendamento novo, limpa, já que a disponibilidade muda com a duração.
+      time: editingId ? f.time : null,
     }));
   }
 
@@ -257,7 +259,12 @@ export function AdminAgenda() {
               <select
                 value={manualForm.professionalId}
                 onChange={(e) =>
-                  setManualForm((f) => ({ ...f, professionalId: e.target.value, serviceIds: [], time: null }))
+                  setManualForm((f) => ({
+                    ...f,
+                    professionalId: e.target.value,
+                    serviceIds: [],
+                    time: editingId ? f.time : null,
+                  }))
                 }
                 className="w-full sm:w-64 rounded-lg border border-blush-300 px-3 py-2 text-sm"
               >
@@ -321,7 +328,9 @@ export function AdminAgenda() {
                 type="date"
                 min={toDateInputValue(new Date())}
                 value={manualForm.date}
-                onChange={(e) => setManualForm((f) => ({ ...f, date: e.target.value, time: null }))}
+                onChange={(e) =>
+                  setManualForm((f) => ({ ...f, date: e.target.value, time: editingId ? f.time : null }))
+                }
                 className="w-full rounded-lg border border-blush-300 px-3 py-2 text-sm"
               />
             </div>
