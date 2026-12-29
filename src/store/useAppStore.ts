@@ -624,7 +624,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   addService: async (service) => {
-    const id = service.id ?? slugify(service.name);
+    const id = service.id ?? `${slugify(service.name)}-${crypto.randomUUID().slice(0, 8)}`;
     const { data, error } = await supabase
       .from("services")
       .insert({
