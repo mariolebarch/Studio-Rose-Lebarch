@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAppStore } from "../../store/useAppStore";
-import { weekdayNames, weekdayShort, defaultBusinessHours, type Weekday } from "../../data/business";
+import { weekdayNames, weekdayShort, defaultBusinessHours, type DayHours, type Weekday } from "../../data/business";
 
 const order: Weekday[] = [1, 2, 3, 4, 5, 6, 0];
 
@@ -46,7 +46,14 @@ export function AdminHours() {
   const updateBusinessHours = useAppStore((s) => s.updateBusinessHours);
 
   const [scopeProfessionalId, setScopeProfessionalId] = useState(currentProfessional?.id ?? "");
+  const [error, setError] = useState("");
   const businessHours = businessHoursByProfessional[scopeProfessionalId] ?? defaultBusinessHours;
+
+  async function handleChange(day: Weekday, hours: DayHours) {
+    setError("");
+    const result = await updateBusinessHours(scopeProfessionalId, day, hours);
+    if (!result.ok) setError("Não foi possível salvar o horário. Tente novamente.");
+  }
 
   return (
     <div className="space-y-4">
@@ -69,6 +76,10 @@ export function AdminHours() {
         )}
       </div>
 
+      {error && (
+        <p className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-2.5">{error}</p>
+      )}
+
       <section>
         <h2 className="mb-1.5 px-1 flex items-center justify-between">
           <span className="font-body text-xs font-semibold uppercase tracking-wide text-ink-500">Semana</span>
@@ -87,7 +98,7 @@ export function AdminHours() {
               >
                 <Switch
                   checked={h.open}
-                  onChange={(open) => updateBusinessHours(scopeProfessionalId, day, { ...h, open })}
+                  onChange={(open) => handleChange(day, { ...h, open })}
                   label={`Atender em ${weekdayNames[day]}`}
                 />
                 <span className={`w-8 sm:w-32 shrink-0 text-sm font-medium ${h.open ? "text-ink-900" : "text-ink-500"}`}>
@@ -101,7 +112,7 @@ export function AdminHours() {
                       type="time"
                       aria-label={`Início em ${weekdayNames[day]}`}
                       value={h.start}
-                      onChange={(e) => updateBusinessHours(scopeProfessionalId, day, { ...h, start: e.target.value })}
+                      onChange={(e) => handleChange(day, { ...h, start: e.target.value })}
                       className={timeClass}
                     />
                     <span className="text-ink-500 text-xs shrink-0">às</span>
@@ -109,7 +120,7 @@ export function AdminHours() {
                       type="time"
                       aria-label={`Fim em ${weekdayNames[day]}`}
                       value={h.end}
-                      onChange={(e) => updateBusinessHours(scopeProfessionalId, day, { ...h, end: e.target.value })}
+                      onChange={(e) => handleChange(day, { ...h, end: e.target.value })}
                       className={timeClass}
                     />
                   </div>

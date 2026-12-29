@@ -62,6 +62,21 @@ export function AdminAgenda() {
   const [manualError, setManualError] = useState("");
   const [manualSubmitting, setManualSubmitting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [listError, setListError] = useState("");
+
+  async function handleCancel(a: Appointment) {
+    if (!confirm(`Cancelar o agendamento de ${a.clientName}?`)) return;
+    setListError("");
+    const result = await cancelAppointment(a.id);
+    if (!result.ok) setListError("Não foi possível cancelar o agendamento. Tente novamente.");
+  }
+
+  async function handleDelete(a: Appointment) {
+    if (!confirm("Excluir este agendamento definitivamente?")) return;
+    setListError("");
+    const result = await deleteAppointment(a.id);
+    if (!result.ok) setListError("Não foi possível excluir o agendamento. Tente novamente.");
+  }
 
   useEffect(() => {
     if (!isAdmin && currentProfessional) {
@@ -159,7 +174,7 @@ export function AdminAgenda() {
         </button>
         {a.status === "confirmado" && (
           <button
-            onClick={() => cancelAppointment(a.id)}
+            onClick={() => handleCancel(a)}
             title="Cancelar"
             aria-label="Cancelar"
             className={`${base} ${isCard ? "text-ink-700 active:bg-amber-50" : "hover:text-amber-600 hover:bg-amber-50"}`}
@@ -169,9 +184,7 @@ export function AdminAgenda() {
           </button>
         )}
         <button
-          onClick={() => {
-            if (confirm("Excluir este agendamento definitivamente?")) deleteAppointment(a.id);
-          }}
+          onClick={() => handleDelete(a)}
           title="Excluir"
           aria-label="Excluir"
           className={`${base} ${isCard ? "text-red-600 active:bg-red-50" : "hover:text-red-600 hover:bg-red-50"}`}
@@ -426,6 +439,9 @@ export function AdminAgenda() {
       </div>
 
       <section className="space-y-2">
+        {listError && (
+          <p className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-2.5">{listError}</p>
+        )}
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
           <h2 className="font-body! text-sm font-semibold text-ink-900 first-letter:uppercase">
             {showAll ? "Todos os agendamentos" : filterDate ? dateHeading(filterDate) : "Selecione uma data"}

@@ -76,6 +76,19 @@ export function AdminServices() {
 
   const scopedServices = services.filter((s) => s.professionalId === scopeProfessionalId);
 
+  async function handleToggleActive(id: string, active: boolean) {
+    setError("");
+    const result = await updateService(id, { active });
+    if (!result.ok) setError("Não foi possível atualizar o procedimento. Tente novamente.");
+  }
+
+  async function handleRemove(id: string) {
+    if (!confirm("Remover este procedimento?")) return;
+    setError("");
+    const result = await removeService(id);
+    if (!result.ok) setError("Não foi possível remover o procedimento. Tente novamente.");
+  }
+
   function changeScope(id: string) {
     setScopeProfessionalId(id);
     setEditingId(null);
@@ -196,7 +209,6 @@ export function AdminServices() {
           />
         </Field>
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
       <div className="flex items-center gap-2">
         <button type="submit" className={primaryButton}>
           {editingId ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -222,6 +234,10 @@ export function AdminServices() {
           </button>
         )}
       </div>
+
+      {error && (
+        <p className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-2.5">{error}</p>
+      )}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         {isAdmin && (
@@ -289,7 +305,7 @@ export function AdminServices() {
                       <div className="flex items-center gap-1 -mr-2">
                         <Switch
                           checked={s.active}
-                          onChange={(active) => updateService(s.id, { active })}
+                          onChange={(active) => handleToggleActive(s.id, active)}
                           label={`${s.name} ativo`}
                         />
                         <button
@@ -300,9 +316,7 @@ export function AdminServices() {
                           <Pencil className="h-4 w-4" />
                         </button>
                         <button
-                          onClick={() => {
-                            if (confirm("Remover este procedimento?")) removeService(s.id);
-                          }}
+                          onClick={() => handleRemove(s.id)}
                           className="h-10 w-10 inline-flex items-center justify-center rounded-lg text-ink-500 hover:text-red-600 hover:bg-red-50"
                           aria-label={`Remover ${s.name}`}
                         >

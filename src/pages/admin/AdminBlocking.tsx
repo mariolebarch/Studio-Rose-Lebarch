@@ -122,6 +122,19 @@ export function AdminBlocking() {
   const [rangeEnd, setRangeEnd] = useState("13:00");
   const [rangeReason, setRangeReason] = useState("");
   const [rangeError, setRangeError] = useState("");
+  const [removeError, setRemoveError] = useState("");
+
+  async function handleRemoveDate(id: string) {
+    setRemoveError("");
+    const result = await removeBlockedDate(id);
+    if (!result.ok) setRemoveError("Não foi possível remover o bloqueio. Tente novamente.");
+  }
+
+  async function handleRemoveRange(id: string) {
+    setRemoveError("");
+    const result = await removeBlockedRange(id);
+    if (!result.ok) setRemoveError("Não foi possível remover o bloqueio. Tente novamente.");
+  }
 
   const scopedDates = blockedDates.filter((b) => b.professionalId === scopeProfessionalId);
   const scopedRanges = blockedRanges.filter((r) => r.professionalId === scopeProfessionalId);
@@ -210,6 +223,10 @@ export function AdminBlocking() {
         )}
       </div>
 
+      {removeError && (
+        <p className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-2.5">{removeError}</p>
+      )}
+
       <div className="lg:hidden grid grid-cols-2 gap-1 rounded-xl bg-blush-100 p-1">
         {tabs.map((t) => (
           <button
@@ -275,7 +292,7 @@ export function AdminBlocking() {
             items={sortedDates.map((b) => ({ id: b.id, date: b.date, title: formatDateBR(b.date), reason: b.reason }))}
             today={today}
             emptyText="Nenhuma data bloqueada."
-            onRemove={removeBlockedDate}
+            onRemove={handleRemoveDate}
           />
         </section>
 
@@ -339,7 +356,7 @@ export function AdminBlocking() {
             }))}
             today={today}
             emptyText="Nenhum horário bloqueado."
-            onRemove={removeBlockedRange}
+            onRemove={handleRemoveRange}
           />
         </section>
       </div>
