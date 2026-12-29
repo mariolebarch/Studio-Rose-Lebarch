@@ -115,10 +115,25 @@ create table if not exists audit_log (
   created_at timestamptz not null default now()
 );
 
+-- Avisos para as profissionais: cancelamento/novo agendamento feito pela
+-- cliente, e solicitação de exclusão de conta — preenchido por gatilhos
+-- (ver mais abaixo).
+create table if not exists notifications (
+  id uuid primary key default gen_random_uuid(),
+  professional_id uuid not null references professionals(id),
+  type text not null check (type in ('cancelamento', 'novo_agendamento', 'exclusao_solicitada')),
+  message text not null,
+  appointment_id uuid references appointments(id) on delete set null,
+  client_id uuid references clients(id) on delete set null,
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+
 create index if not exists appointments_date_idx on appointments (date);
 create index if not exists blocked_ranges_date_idx on blocked_ranges (date);
 create index if not exists login_attempts_email_created_idx on login_attempts (lower(email), created_at desc);
 create index if not exists audit_log_created_idx on audit_log (created_at desc);
+create index if not exists notifications_professional_created_idx on notifications (professional_id, created_at desc);
 
 -- ==========================================================
 -- Row Level Security
@@ -133,6 +148,7 @@ alter table appointments enable row level security;
 alter table clients enable row level security;
 alter table login_attempts enable row level security;
 alter table audit_log enable row level security;
+alter table notifications enable row level security;
 
 -- Leitura pública (o site precisa mostrar profissionais, serviços,
 -- horários e bloqueios para calcular a agenda disponível)
@@ -303,6 +319,24 @@ create policy "clients_self_update" on clients for update
 create policy "audit_log_admin_read" on audit_log for select
   using (exists (select 1 from professionals p where lower(p.email) = lower(auth.jwt() ->> 'email') and p.role = 'admin'));
 
+-- Notificações: cada profissional só vê/marca como lidas as suas; a
+-- administradora vê e marca todas.
+create policy "notifications_select" on notifications for select
+  using (
+    exists (select 1 from professionals p where lower(p.email) = lower(auth.jwt() ->> 'email') and p.role = 'admin')
+    or professional_id = (select id from professionals where lower(email) = lower(auth.jwt() ->> 'email'))
+  );
+
+create policy "notifications_update" on notifications for update
+  using (
+    exists (select 1 from professionals p where lower(p.email) = lower(auth.jwt() ->> 'email') and p.role = 'admin')
+    or professional_id = (select id from professionals where lower(email) = lower(auth.jwt() ->> 'email'))
+  )
+  with check (
+    exists (select 1 from professionals p where lower(p.email) = lower(auth.jwt() ->> 'email') and p.role = 'admin')
+    or professional_id = (select id from professionals where lower(email) = lower(auth.jwt() ->> 'email'))
+  );
+
 -- ==========================================================
 -- Auditoria: grava quem alterou o quê em agendamentos e profissionais
 -- ==========================================================
@@ -350,6 +384,93 @@ create trigger appointments_audit
 create trigger professionals_audit
   after insert or update or delete on professionals
   for each row execute function log_audit_change();
+
+-- ==========================================================
+-- Notificações: avisa a profissional quando a cliente cancela, marca um
+-- atendimento novo pelo site, ou pede a exclusão da conta
+-- ==========================================================
+
+-- Cliente cancelando o próprio atendimento (appointments_update_client_cancel
+-- é a única política de update que uma cliente passa, então, se quem mudou
+-- o status para cancelado não é uma profissional cadastrada, foi a cliente).
+create or replace function notify_client_cancellation() returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  is_staff boolean;
+begin
+  if NEW.status = 'cancelado' and OLD.status <> 'cancelado' then
+    select exists(select 1 from professionals where lower(email) = lower(auth.jwt() ->> 'email')) into is_staff;
+    if not is_staff then
+      insert into notifications (professional_id, type, message, appointment_id, client_id)
+      values (
+        NEW.professional_id,
+        'cancelamento',
+        NEW.client_name || ' cancelou o atendimento de ' || to_char(NEW.date, 'DD/MM/YYYY') || ' às ' || NEW.start_time || '.',
+        NEW.id,
+        NEW.client_id
+      );
+    end if;
+  end if;
+  return NEW;
+end;
+$$;
+
+create trigger trg_notify_client_cancellation
+  after update on appointments
+  for each row execute function notify_client_cancellation();
+
+-- Cliente marcando um atendimento novo pelo site (não conta quando quem
+-- cria é a própria profissional/admin pelo painel).
+create or replace function notify_new_client_booking() returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  is_staff boolean;
+begin
+  select exists(select 1 from professionals where lower(email) = lower(auth.jwt() ->> 'email')) into is_staff;
+  if not is_staff then
+    insert into notifications (professional_id, type, message, appointment_id, client_id)
+    values (
+      NEW.professional_id,
+      'novo_agendamento',
+      NEW.client_name || ' marcou um novo horário para ' || to_char(NEW.date, 'DD/MM/YYYY') || ' às ' || NEW.start_time || '.',
+      NEW.id,
+      NEW.client_id
+    );
+  end if;
+  return NEW;
+end;
+$$;
+
+create trigger trg_notify_new_client_booking
+  after insert on appointments
+  for each row execute function notify_new_client_booking();
+
+-- Cliente solicitando a exclusão da própria conta (avisa todas as admins).
+create or replace function notify_deletion_request() returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if NEW.deletion_requested_at is not null and OLD.deletion_requested_at is null then
+    insert into notifications (professional_id, type, message, client_id)
+    select p.id, 'exclusao_solicitada', NEW.name || ' solicitou a exclusão da conta.', NEW.id
+    from professionals p
+    where p.role = 'admin';
+  end if;
+  return NEW;
+end;
+$$;
+
+create trigger trg_notify_deletion_request
+  after update on clients
+  for each row execute function notify_deletion_request();
 
 -- ==========================================================
 -- Função pública para calcular horários ocupados de uma profissional

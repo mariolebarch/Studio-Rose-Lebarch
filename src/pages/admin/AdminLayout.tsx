@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, Link } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -15,9 +15,12 @@ import {
   ShieldAlert,
   ArrowLeft,
   ChevronRight,
+  Bell,
 } from "lucide-react";
 import { Monogram } from "../../components/decor/Icons";
 import { useAppStore } from "../../store/useAppStore";
+
+const NOTIFICATIONS_POLL_MS = 60000;
 
 interface NavItem {
   to: string;
@@ -46,7 +49,17 @@ export function AdminLayout() {
   const currentProfessional = useAppStore((s) => s.currentProfessional);
   const isAdmin = useAppStore((s) => s.isAdmin);
   const mfaEnrolled = useAppStore((s) => s.mfaEnrolled);
+  const notifications = useAppStore((s) => s.notifications);
+  const fetchNotifications = useAppStore((s) => s.fetchNotifications);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const unreadCount = notifications.filter((n) => !n.readAt).length;
+
+  useEffect(() => {
+    if (!currentProfessional) return;
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, NOTIFICATIONS_POLL_MS);
+    return () => clearInterval(interval);
+  }, [currentProfessional, fetchNotifications]);
 
   const navGroups: NavGroup[] = [
     {
@@ -54,6 +67,7 @@ export function AdminLayout() {
       items: [
         { to: "/admin", label: "Painel", icon: LayoutDashboard, end: true },
         { to: "/admin/agenda", label: "Agenda", icon: CalendarDays },
+        { to: "/admin/notificacoes", label: "Notificações", icon: Bell },
         { to: "/admin/bloqueios", label: "Bloqueios", icon: Ban },
       ],
     },
@@ -87,7 +101,7 @@ export function AdminLayout() {
     <div className="min-h-screen bg-cream-100 lg:flex">
       <aside className="hidden lg:flex flex-col w-60 shrink-0 h-screen sticky top-0 bg-rose-900 text-blush-100">
         <SidebarBrand professionalName={currentProfessional?.name} onNavigate={() => {}} />
-        <SidebarContent navGroups={navGroups} onNavigate={() => {}} onLogout={handleLogout} />
+        <SidebarContent navGroups={navGroups} unreadCount={unreadCount} onNavigate={() => {}} onLogout={handleLogout} />
       </aside>
 
       {mobileOpen && (
@@ -109,6 +123,7 @@ export function AdminLayout() {
             </div>
             <SidebarContent
               navGroups={navGroups}
+              unreadCount={unreadCount}
               onNavigate={() => setMobileOpen(false)}
               onLogout={handleLogout}
             />
@@ -128,9 +143,17 @@ export function AdminLayout() {
               <Monogram variant="light" className="h-7 w-7 shrink-0" />
               <span className="font-display text-lg leading-none truncate">Studio Rosely</span>
             </Link>
-            {currentProfessional?.name && (
-              <span className="text-xs font-medium text-blush-200 truncate">{currentProfessional.name}</span>
-            )}
+            <div className="flex items-center gap-3 shrink-0">
+              {currentProfessional?.name && (
+                <span className="text-xs font-medium text-blush-200 truncate max-w-28">{currentProfessional.name}</span>
+              )}
+              <Link to="/admin/notificacoes" aria-label="Notificações" className="relative h-9 w-9 inline-flex items-center justify-center rounded-lg active:bg-rose-800">
+                <Bell className="h-5 w-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-gold-400" aria-hidden />
+                )}
+              </Link>
+            </div>
           </div>
         </header>
 
@@ -214,10 +237,12 @@ const sidebarIdleClass = "text-blush-200/90 hover:bg-rose-800/60 hover:text-whit
 
 function SidebarContent({
   navGroups,
+  unreadCount,
   onNavigate,
   onLogout,
 }: {
   navGroups: NavGroup[];
+  unreadCount: number;
   onNavigate: () => void;
   onLogout: () => void;
 }) {
@@ -241,7 +266,12 @@ function SidebarContent({
                   }
                 >
                   <item.icon className="h-4 w-4 shrink-0" />
-                  {item.label}
+                  <span className="flex-1 min-w-0 truncate">{item.label}</span>
+                  {item.to === "/admin/notificacoes" && unreadCount > 0 && (
+                    <span className="shrink-0 rounded-full bg-gold-400 text-rose-900 text-[11px] font-bold px-1.5 min-w-5 text-center">
+                      {unreadCount}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </div>

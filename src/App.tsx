@@ -18,6 +18,7 @@ import { AdminHours } from "./pages/admin/AdminHours";
 import { AdminSettings } from "./pages/admin/AdminSettings";
 import { AdminProfessionals } from "./pages/admin/AdminProfessionals";
 import { AdminAuditLog } from "./pages/admin/AdminAuditLog";
+import { AdminNotifications } from "./pages/admin/AdminNotifications";
 import { PrivacyPolicy } from "./pages/legal/PrivacyPolicy";
 import { TermsOfUse } from "./pages/legal/TermsOfUse";
 import { useAppStore } from "./store/useAppStore";
@@ -84,6 +85,7 @@ function App() {
         >
           <Route index element={<AdminDashboard />} />
           <Route path="agenda" element={<AdminAgenda />} />
+          <Route path="notificacoes" element={<AdminNotifications />} />
           <Route path="bloqueios" element={<AdminBlocking />} />
           <Route path="servicos" element={<AdminServices />} />
           <Route path="horarios" element={<AdminHours />} />

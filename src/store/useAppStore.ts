@@ -54,6 +54,17 @@ export interface AuditLogEntry {
   createdAt: string;
 }
 
+export interface NotificationItem {
+  id: string;
+  professionalId: string;
+  type: "cancelamento" | "novo_agendamento" | "exclusao_solicitada";
+  message: string;
+  appointmentId: string | null;
+  clientId: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
+
 interface ActionResult {
   ok: boolean;
   error?: string;
@@ -70,6 +81,7 @@ interface AppState {
   blockedRanges: BlockedRange[];
   appointments: Appointment[]; // populada apenas quando autenticada (respeitando RLS por profissional)
   auditLog: AuditLogEntry[]; // só a administradora consegue ler (RLS)
+  notifications: NotificationItem[]; // populada apenas quando autenticada (respeitando RLS por profissional)
 
   loading: boolean;
   ready: boolean;
@@ -133,6 +145,10 @@ interface AppState {
   removeProfessional: (id: string) => Promise<ActionResult>;
 
   fetchAuditLog: () => Promise<void>;
+
+  fetchNotifications: () => Promise<void>;
+  markNotificationRead: (id: string) => Promise<ActionResult>;
+  markAllNotificationsRead: () => Promise<ActionResult>;
 }
 
 function normalizeInfiniteTag(tag: string | undefined | null): string | null {
@@ -219,6 +235,19 @@ function mapAuditLogRow(row: any): AuditLogEntry {
   };
 }
 
+function mapNotificationRow(row: any): NotificationItem {
+  return {
+    id: row.id,
+    professionalId: row.professional_id,
+    type: row.type,
+    message: row.message,
+    appointmentId: row.appointment_id ?? null,
+    clientId: row.client_id ?? null,
+    createdAt: row.created_at,
+    readAt: row.read_at ?? null,
+  };
+}
+
 function findProfessionalByEmail(professionals: Professional[], email?: string | null): Professional | null {
   if (!email) return null;
   const lower = email.toLowerCase();
@@ -284,6 +313,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   blockedRanges: [],
   appointments: [],
   auditLog: [],
+  notifications: [],
   loading: false,
   ready: false,
   loadError: null,
@@ -320,19 +350,20 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
     if (currentProfessional) {
       get().fetchAppointments();
+      get().fetchNotifications();
       get().refreshMfaStatus();
     }
 
     supabase.auth.onAuthStateChange(async (_event: string, newSession: { user: { email?: string } } | null) => {
       if (!newSession) {
-        set({ isAdminAuthenticated: false, currentProfessional: null, isAdmin: false, appointments: [] });
+        set({ isAdminAuthenticated: false, currentProfessional: null, isAdmin: false, appointments: [], notifications: [] });
         return;
       }
       const prof = findProfessionalByEmail(get().professionals, newSession.user.email);
       if (!prof) {
         // Sessão de uma cliente (ou conta sem papel nenhum) — não mexe
         // no estado da área administrativa.
-        set({ isAdminAuthenticated: false, currentProfessional: null, isAdmin: false, appointments: [] });
+        set({ isAdminAuthenticated: false, currentProfessional: null, isAdmin: false, appointments: [], notifications: [] });
         return;
       }
       // Se a conta tem 2FA ativado e esta sessão ainda não passou pela
@@ -344,6 +375,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       }
       set({ isAdminAuthenticated: true, currentProfessional: prof, isAdmin: prof.role === "admin" });
       get().fetchAppointments();
+      get().fetchNotifications();
       get().refreshMfaStatus();
     });
   },
@@ -409,6 +441,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
     set({ isAdminAuthenticated: true, currentProfessional: prof, isAdmin: prof.role === "admin" });
     await get().fetchAppointments();
+    get().fetchNotifications();
     get().refreshMfaStatus();
     return { ok: true };
   },
@@ -435,6 +468,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       mfaEnrolled: true,
     });
     await get().fetchAppointments();
+    get().fetchNotifications();
     return { ok: true };
   },
 
@@ -483,6 +517,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       currentProfessional: null,
       isAdmin: false,
       appointments: [],
+      notifications: [],
       mfaPending: false,
       mfaFactorId: null,
       mfaChallengeId: null,
@@ -779,5 +814,42 @@ export const useAppStore = create<AppState>()((set, get) => ({
     if (!error) {
       set({ auditLog: (data ?? []).map(mapAuditLogRow) });
     }
+  },
+
+  fetchNotifications: async () => {
+    const { data, error } = await supabase
+      .from("notifications")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (!error) {
+      set({ notifications: (data ?? []).map(mapNotificationRow) });
+    }
+  },
+
+  markNotificationRead: async (id) => {
+    const { error } = await supabase
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("id", id);
+    if (error) return { ok: false, error: error.message };
+    set((s) => ({
+      notifications: s.notifications.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n)),
+    }));
+    return { ok: true };
+  },
+
+  markAllNotificationsRead: async () => {
+    const unreadIds = get().notifications.filter((n) => !n.readAt).map((n) => n.id);
+    if (unreadIds.length === 0) return { ok: true };
+    const { error } = await supabase
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .in("id", unreadIds);
+    if (error) return { ok: false, error: error.message };
+    set((s) => ({
+      notifications: s.notifications.map((n) => (unreadIds.includes(n.id) ? { ...n, readAt: new Date().toISOString() } : n)),
+    }));
+    return { ok: true };
   },
 }));
