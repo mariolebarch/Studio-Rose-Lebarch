@@ -43,6 +43,7 @@ export function Navbar() {
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
         scrolled ? "bg-cream-50/90 backdrop-blur-md shadow-[0_4px_20px_-8px_rgba(74,31,48,0.15)]" : "bg-transparent"
       }`}
+      style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8 flex items-center justify-between h-16 md:h-20">
         <Link to="/" className="flex items-center gap-2 group">

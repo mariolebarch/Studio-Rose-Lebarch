@@ -78,7 +78,10 @@ export function AdminLayout() {
       )}
 
       <div className="flex-1 min-w-0">
-        <header className="lg:hidden sticky top-0 z-30 bg-white border-b border-blush-200 px-5 h-16 flex items-center justify-between">
+        <header
+          className="lg:hidden sticky top-0 z-30 bg-white border-b border-blush-200 px-5 h-16 flex items-center justify-between"
+          style={{ paddingTop: "env(safe-area-inset-top)" }}
+        >
           <button onClick={() => setMobileOpen(true)} aria-label="Abrir menu">
             <Menu className="h-5 w-5 text-rose-800" />
           </button>
