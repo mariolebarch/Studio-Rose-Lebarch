@@ -72,6 +72,8 @@ create table if not exists clients (
   email text,
   active boolean not null default true,
   deletion_requested_at timestamptz,
+  privacy_version_accepted text,
+  privacy_accepted_at timestamptz,
   created_at timestamptz not null default now()
 );
 

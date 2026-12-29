@@ -9,19 +9,23 @@ export const business = {
   address: {
     street: "Rua Quartzo, 570",
     neighborhood: "Iguaçu",
-    full: "Rua Quartzo, 570 — Iguaçu",
+    city: "Ipatinga",
+    state: "MG",
+    full: "Rua Quartzo, 570 — Iguaçu, Ipatinga/MG",
   },
   mapsEmbedSrc:
     "https://www.google.com/maps?q=" +
-    encodeURIComponent("Rua Quartzo, 570, Iguaçu") +
+    encodeURIComponent("Rua Quartzo, 570, Iguaçu, Ipatinga - MG") +
     "&output=embed",
   mapsLink:
     "https://www.google.com/maps/search/?api=1&query=" +
-    encodeURIComponent("Rua Quartzo, 570, Iguaçu"),
+    encodeURIComponent("Rua Quartzo, 570, Iguaçu, Ipatinga - MG"),
   bio:
     "Especialista em unhas com técnica, delicadeza e muito carinho em cada detalhe. " +
     "No Studio Rosely Lebarch você encontra alongamento, esmaltação em gel, nail art autoral " +
     "e um atendimento pensado para o seu momento de autocuidado.",
+  cnpj: "35.224.931/0001-58",
+  legalEmail: "roselylebarchvb@gmail.com",
 } as const;
 
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = domingo

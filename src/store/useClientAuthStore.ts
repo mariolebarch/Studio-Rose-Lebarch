@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabaseClient";
 import type { Appointment } from "./useAppStore";
+import { PRIVACY_POLICY_VERSION } from "../data/legal";
 
 export interface ClientProfile {
   id: string;
@@ -11,6 +12,8 @@ export interface ClientProfile {
   email: string | null;
   active: boolean;
   deletionRequestedAt: string | null;
+  privacyVersionAccepted: string | null;
+  privacyAcceptedAt: string | null;
 }
 
 interface ActionResult {
@@ -48,6 +51,8 @@ function mapClientRow(row: any): ClientProfile {
     email: row.email ?? null,
     active: row.active,
     deletionRequestedAt: row.deletion_requested_at ?? null,
+    privacyVersionAccepted: row.privacy_version_accepted ?? null,
+    privacyAcceptedAt: row.privacy_accepted_at ?? null,
   };
 }
 
@@ -177,6 +182,8 @@ export const useClientAuthStore = create<ClientAuthState>()((set, get) => {
           name: name.trim(),
           whatsapp: whatsapp.trim(),
           email: session.user.email ?? null,
+          privacy_version_accepted: PRIVACY_POLICY_VERSION,
+          privacy_accepted_at: new Date().toISOString(),
         })
         .select()
         .single();

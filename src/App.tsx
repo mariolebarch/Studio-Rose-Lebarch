@@ -18,6 +18,8 @@ import { AdminHours } from "./pages/admin/AdminHours";
 import { AdminSettings } from "./pages/admin/AdminSettings";
 import { AdminProfessionals } from "./pages/admin/AdminProfessionals";
 import { AdminAuditLog } from "./pages/admin/AdminAuditLog";
+import { PrivacyPolicy } from "./pages/legal/PrivacyPolicy";
+import { TermsOfUse } from "./pages/legal/TermsOfUse";
 import { useAppStore } from "./store/useAppStore";
 import { useClientAuthStore } from "./store/useClientAuthStore";
 import { Monogram } from "./components/decor/Icons";
@@ -52,6 +54,8 @@ function App() {
           }
         />
         <Route path="/login" element={<Login />} />
+        <Route path="/politica-de-privacidade" element={<PrivacyPolicy />} />
+        <Route path="/termos-de-uso" element={<TermsOfUse />} />
         <Route path="/conta/entrar" element={<ClientLogin />} />
         <Route path="/conta/completar-perfil" element={<CompleteProfile />} />
         <Route

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { User, Phone } from "lucide-react";
 import { useClientAuthStore } from "../../store/useClientAuthStore";
 import { formatPhoneBR, isValidPhoneBR } from "../../utils/phone";
@@ -19,6 +19,7 @@ export function CompleteProfile() {
 
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [acceptedPolicy, setAcceptedPolicy] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -79,11 +80,32 @@ export function CompleteProfile() {
             </div>
           </div>
 
+          <label className="flex items-start gap-2 text-xs text-ink-600">
+            <input
+              type="checkbox"
+              checked={acceptedPolicy}
+              onChange={(e) => setAcceptedPolicy(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-blush-300 text-rose-600 focus:ring-rose-400"
+              required
+            />
+            <span>
+              Li e aceito a{" "}
+              <Link to="/politica-de-privacidade" target="_blank" rel="noreferrer" className="text-rose-600 underline">
+                Política de Privacidade
+              </Link>{" "}
+              e os{" "}
+              <Link to="/termos-de-uso" target="_blank" rel="noreferrer" className="text-rose-600 underline">
+                Termos de Uso
+              </Link>
+              .
+            </span>
+          </label>
+
           {error && <p className="text-xs text-red-600">{error}</p>}
 
           <button
             type="submit"
-            disabled={loading || name.trim().length < 2 || !isValidPhoneBR(whatsapp)}
+            disabled={loading || name.trim().length < 2 || !isValidPhoneBR(whatsapp) || !acceptedPolicy}
             className="w-full rounded-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold py-2.5 text-sm transition-colors"
           >
             {loading ? "Salvando..." : "Concluir cadastro"}

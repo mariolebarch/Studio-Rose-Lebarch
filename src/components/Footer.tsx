@@ -73,11 +73,22 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-rose-800/60">
-        <div className="mx-auto max-w-7xl px-6 sm:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-blush-200/60">
-          <span>© {new Date().getFullYear()} Studio Rosely Lebarch Nails Design. Todos os direitos reservados.</span>
-          <Link to="/login" className="hover:text-gold-300 transition-colors">
-            Área da profissional
-          </Link>
+        <div className="mx-auto max-w-7xl px-6 sm:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-blush-200/60">
+          <span>
+            © {new Date().getFullYear()} Studio Rosely Lebarch Nails Design. Todos os direitos reservados. ·
+            CNPJ {business.cnpj}
+          </span>
+          <div className="flex items-center gap-4">
+            <Link to="/politica-de-privacidade" className="hover:text-gold-300 transition-colors">
+              Política de Privacidade
+            </Link>
+            <Link to="/termos-de-uso" className="hover:text-gold-300 transition-colors">
+              Termos de Uso
+            </Link>
+            <Link to="/login" className="hover:text-gold-300 transition-colors">
+              Área da profissional
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
