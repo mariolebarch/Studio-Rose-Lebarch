@@ -2,8 +2,9 @@
 
 @theme {
   /* Paleta inspirada no DESIGN.md (sistema visual estilo Claude/Anthropic):
-     canvas creme quente + coral + navy escuro, display serifado com
-     tracking negativo + corpo em sans humanista. */
+     canvas creme quente + navy escuro, display serifado com tracking
+     negativo + corpo em sans humanista. Cor principal em tons de
+     rosa/vinho (identidade do salão), no lugar do coral original. */
   --font-display: "Cormorant Garamond", "EB Garamond", "Times New Roman", serif;
   --font-body: "Inter", "Segoe UI", sans-serif;
 
@@ -12,11 +13,11 @@
   --color-blush-200: #e8e0d2;
   --color-blush-300: #ddd2bf;
   --color-blush-400: #cbb998;
-  --color-rose-500: #d98f6e;
-  --color-rose-600: #cc785c;
-  --color-rose-700: #a9583e;
-  --color-rose-800: #7a4330;
-  --color-rose-900: #181715;
+  --color-rose-500: #c0678a;
+  --color-rose-600: #a5486b;
+  --color-rose-700: #8a3a58;
+  --color-rose-800: #6f2e47;
+  --color-rose-900: #4a1f30;
 
   --color-gold-300: #f0c48c;
   --color-gold-400: #e8a55a;
