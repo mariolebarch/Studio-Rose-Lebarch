@@ -13,6 +13,7 @@ import {
   Users,
   ClipboardList,
   ShieldAlert,
+  ArrowLeft,
 } from "lucide-react";
 import { Monogram } from "../../components/decor/Icons";
 import { useAppStore } from "../../store/useAppStore";
@@ -125,7 +126,7 @@ function SidebarContent({
 }) {
   return (
     <>
-      <Link to="/" className="flex items-center gap-2 px-6 py-6">
+      <Link to="/admin" onClick={onNavigate} className="flex items-center gap-2 px-6 py-6">
         <Monogram variant="light" className="h-9 w-9" />
         <div>
           <p className="font-display text-base text-cream-50 leading-tight">{professionalName ?? "Studio Rosely"}</p>
@@ -152,7 +153,14 @@ function SidebarContent({
         ))}
       </nav>
 
-      <div className="px-3 pb-6 pt-3 border-t border-rose-800/60 mt-3">
+      <div className="px-3 pb-6 pt-3 border-t border-rose-800/60 mt-3 space-y-1">
+        <Link
+          to="/"
+          onClick={onNavigate}
+          className="flex items-center gap-3 w-full rounded-xl px-3.5 py-2.5 text-sm font-medium text-blush-200/80 hover:bg-rose-800/60 hover:text-white transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" /> Voltar para o site
+        </Link>
         <button
           onClick={onLogout}
           className="flex items-center gap-3 w-full rounded-xl px-3.5 py-2.5 text-sm font-medium text-blush-200/80 hover:bg-rose-800/60 hover:text-white transition-colors"
