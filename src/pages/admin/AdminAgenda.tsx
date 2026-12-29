@@ -49,6 +49,62 @@ export function AdminAgenda() {
     return [...filtered].sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
   }, [appointments, filterDate, showAll, isAdmin, filterProfessionalId]);
 
+  function statusBadge(status: "confirmado" | "cancelado") {
+    return (
+      <span
+        className={`inline-block rounded-full px-2.5 py-1 text-xs font-medium ${
+          status === "confirmado" ? "bg-green-100 text-green-700" : "bg-ink-500/10 text-ink-500"
+        }`}
+      >
+        {status === "confirmado" ? "Confirmado" : "Cancelado"}
+      </span>
+    );
+  }
+
+  function appointmentActions(a: (typeof list)[number]) {
+    return (
+      <div className="flex items-center gap-2">
+        {a.status === "confirmado" && (
+          <a
+            href={whatsappLinkToPhone(
+              a.clientPhone,
+              buildReminderMessage({
+                serviceNames: a.serviceIds.map((id) => services.find((s) => s.id === id)?.name).filter(Boolean) as string[],
+                date: a.date,
+                startTime: a.startTime,
+                clientName: a.clientName,
+              })
+            )}
+            target="_blank"
+            rel="noreferrer"
+            title="Enviar lembrete pelo WhatsApp"
+            className="p-1.5 rounded-lg text-ink-500 hover:text-[#25D366] hover:bg-green-50"
+          >
+            <BellRing className="h-4 w-4" />
+          </a>
+        )}
+        {a.status === "confirmado" && (
+          <button
+            onClick={() => cancelAppointment(a.id)}
+            title="Cancelar"
+            className="p-1.5 rounded-lg text-ink-500 hover:text-amber-600 hover:bg-amber-50"
+          >
+            <XCircle className="h-4 w-4" />
+          </button>
+        )}
+        <button
+          onClick={() => {
+            if (confirm("Excluir este agendamento definitivamente?")) deleteAppointment(a.id);
+          }}
+          title="Excluir"
+          className="p-1.5 rounded-lg text-ink-500 hover:text-red-600 hover:bg-red-50"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }
+
   function serviceNames(ids: string[]) {
     const names = ids.map((id) => services.find((s) => s.id === id)?.name).filter(Boolean) as string[];
     return names.length > 0 ? names.join(" + ") : "Procedimento removido";
@@ -329,24 +385,14 @@ export function AdminAgenda() {
         {list.length === 0 ? (
           <p className="text-sm text-ink-500 p-8 text-center">Nenhum agendamento encontrado.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-blush-50 text-ink-500 text-xs uppercase tracking-wide">
-                <tr>
-                  <th className="text-left font-semibold px-5 py-3">Cliente</th>
-                  <th className="text-left font-semibold px-5 py-3">Procedimento</th>
-                  {isAdmin && <th className="text-left font-semibold px-5 py-3">Profissional</th>}
-                  <th className="text-left font-semibold px-5 py-3">Data</th>
-                  <th className="text-left font-semibold px-5 py-3">Horário</th>
-                  <th className="text-left font-semibold px-5 py-3">Status</th>
-                  <th className="text-right font-semibold px-5 py-3">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((a) => (
-                  <tr key={a.id} className="border-t border-blush-100">
-                    <td className="px-5 py-3">
-                      <p className="font-medium text-ink-900">{a.clientName}</p>
+          <>
+            {/* Celular: lista de cartões, sem rolagem lateral */}
+            <div className="sm:hidden divide-y divide-blush-100">
+              {list.map((a) => (
+                <div key={a.id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink-900 truncate">{a.clientName}</p>
                       <a
                         href={whatsappLinkToPhone(a.clientPhone)}
                         target="_blank"
@@ -355,68 +401,61 @@ export function AdminAgenda() {
                       >
                         <Phone className="h-3 w-3" /> {a.clientPhone}
                       </a>
-                    </td>
-                    <td className="px-5 py-3 text-ink-700">{serviceNames(a.serviceIds)}</td>
-                    {isAdmin && <td className="px-5 py-3 text-ink-700">{professionalName(a.professionalId)}</td>}
-                    <td className="px-5 py-3 text-ink-700 whitespace-nowrap">{formatDateBR(a.date)}</td>
-                    <td className="px-5 py-3 text-ink-700">{a.startTime} – {a.endTime}</td>
-                    <td className="px-5 py-3">
-                      <span
-                        className={`inline-block rounded-full px-2.5 py-1 text-xs font-medium ${
-                          a.status === "confirmado" ? "bg-green-100 text-green-700" : "bg-ink-500/10 text-ink-500"
-                        }`}
-                      >
-                        {a.status === "confirmado" ? "Confirmado" : "Cancelado"}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="flex items-center justify-end gap-2">
-                        {a.status === "confirmado" && (
-                          <a
-                            href={whatsappLinkToPhone(
-                              a.clientPhone,
-                              buildReminderMessage({
-                                serviceNames: a.serviceIds
-                                  .map((id) => services.find((s) => s.id === id)?.name)
-                                  .filter(Boolean) as string[],
-                                date: a.date,
-                                startTime: a.startTime,
-                                clientName: a.clientName,
-                              })
-                            )}
-                            target="_blank"
-                            rel="noreferrer"
-                            title="Enviar lembrete pelo WhatsApp"
-                            className="p-1.5 rounded-lg text-ink-500 hover:text-[#25D366] hover:bg-green-50"
-                          >
-                            <BellRing className="h-4 w-4" />
-                          </a>
-                        )}
-                        {a.status === "confirmado" && (
-                          <button
-                            onClick={() => cancelAppointment(a.id)}
-                            title="Cancelar"
-                            className="p-1.5 rounded-lg text-ink-500 hover:text-amber-600 hover:bg-amber-50"
-                          >
-                            <XCircle className="h-4 w-4" />
-                          </button>
-                        )}
-                        <button
-                          onClick={() => {
-                            if (confirm("Excluir este agendamento definitivamente?")) deleteAppointment(a.id);
-                          }}
-                          title="Excluir"
-                          className="p-1.5 rounded-lg text-ink-500 hover:text-red-600 hover:bg-red-50"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
+                    </div>
+                    {statusBadge(a.status)}
+                  </div>
+                  <p className="text-sm text-ink-700">{serviceNames(a.serviceIds)}</p>
+                  <p className="text-xs text-ink-500">
+                    {formatDateBR(a.date)} · {a.startTime} – {a.endTime}
+                    {isAdmin && ` · ${professionalName(a.professionalId)}`}
+                  </p>
+                  <div className="flex items-center justify-end gap-2 pt-1">{appointmentActions(a)}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Tablet/desktop: tabela completa */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-blush-50 text-ink-500 text-xs uppercase tracking-wide">
+                  <tr>
+                    <th className="text-left font-semibold px-5 py-3">Cliente</th>
+                    <th className="text-left font-semibold px-5 py-3">Procedimento</th>
+                    {isAdmin && <th className="text-left font-semibold px-5 py-3">Profissional</th>}
+                    <th className="text-left font-semibold px-5 py-3">Data</th>
+                    <th className="text-left font-semibold px-5 py-3">Horário</th>
+                    <th className="text-left font-semibold px-5 py-3">Status</th>
+                    <th className="text-right font-semibold px-5 py-3">Ações</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {list.map((a) => (
+                    <tr key={a.id} className="border-t border-blush-100">
+                      <td className="px-5 py-3">
+                        <p className="font-medium text-ink-900">{a.clientName}</p>
+                        <a
+                          href={whatsappLinkToPhone(a.clientPhone)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-ink-500 hover:text-rose-600"
+                        >
+                          <Phone className="h-3 w-3" /> {a.clientPhone}
+                        </a>
+                      </td>
+                      <td className="px-5 py-3 text-ink-700">{serviceNames(a.serviceIds)}</td>
+                      {isAdmin && <td className="px-5 py-3 text-ink-700">{professionalName(a.professionalId)}</td>}
+                      <td className="px-5 py-3 text-ink-700 whitespace-nowrap">{formatDateBR(a.date)}</td>
+                      <td className="px-5 py-3 text-ink-700">{a.startTime} – {a.endTime}</td>
+                      <td className="px-5 py-3">{statusBadge(a.status)}</td>
+                      <td className="px-5 py-3">
+                        <div className="flex items-center justify-end gap-2">{appointmentActions(a)}</div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>
