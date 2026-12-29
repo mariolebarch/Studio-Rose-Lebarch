@@ -1,8 +1,98 @@
-import { useMemo, useState, type FormEvent } from "react";
-import { Ban, Clock3, Trash2, CalendarOff } from "lucide-react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Ban, ChevronDown, Clock3, Trash2, CalendarOff } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { formatDateBR, toDateInputValue } from "../../utils/slots";
 import { BlockRangeCalendar } from "../../components/admin/BlockRangeCalendar";
+
+// text-base no celular evita o zoom automático do iPhone ao focar o campo.
+const inputClass =
+  "w-full min-w-0 h-10 rounded-lg border border-blush-300 bg-white px-3 text-base sm:text-sm text-ink-900 placeholder:text-ink-500/60 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20";
+
+// appearance-none: sem isso, campos de data/hora estouram a largura no iPhone.
+const dateTimeClass = `${inputClass} appearance-none`;
+
+const primaryButton =
+  "inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-10 rounded-full bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2 transition-colors";
+
+function Field({ label, className = "", children }: { label: string; className?: string; children: ReactNode }) {
+  return (
+    <label className={`block min-w-0 ${className}`}>
+      <span className="block text-xs font-medium text-ink-500 mb-1">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+interface BlockItem {
+  id: string;
+  date: string;
+  title: string;
+  reason?: string;
+}
+
+function BlockRow({ item, onRemove }: { item: BlockItem; onRemove: (id: string) => void }) {
+  return (
+    <li className="flex items-center justify-between gap-2 py-1">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-ink-900 tabular-nums">{item.title}</p>
+        {item.reason && <p className="text-xs text-ink-500 break-words">{item.reason}</p>}
+      </div>
+      <button
+        onClick={() => onRemove(item.id)}
+        className="h-10 w-10 -mr-2 shrink-0 inline-flex items-center justify-center rounded-lg text-ink-500 hover:text-red-600 hover:bg-red-50"
+        aria-label={`Remover bloqueio de ${item.title}`}
+      >
+        <Trash2 className="h-4 w-4" />
+      </button>
+    </li>
+  );
+}
+
+/** Bloqueios de hoje em diante sempre visíveis; os que já passaram ficam recolhidos. */
+function BlockList({
+  items,
+  today,
+  emptyText,
+  onRemove,
+}: {
+  items: BlockItem[];
+  today: string;
+  emptyText: string;
+  onRemove: (id: string) => void;
+}) {
+  const upcoming = items.filter((i) => i.date >= today);
+  const past = items.filter((i) => i.date < today);
+  return (
+    <div className="mt-4 border-t border-blush-200 pt-3">
+      <h3 className="flex items-center justify-between">
+        <span className="font-body text-xs font-semibold uppercase tracking-wide text-ink-500">Bloqueios ativos</span>
+        <span className="font-body text-xs text-ink-500">{upcoming.length}</span>
+      </h3>
+      {upcoming.length === 0 ? (
+        <p className="py-2 text-xs text-ink-500">{emptyText}</p>
+      ) : (
+        <ul className="mt-1 divide-y divide-blush-100">
+          {upcoming.map((i) => (
+            <BlockRow key={i.id} item={i} onRemove={onRemove} />
+          ))}
+        </ul>
+      )}
+      {past.length > 0 && (
+        <details className="group">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-ink-500 [&::-webkit-details-marker]:hidden">
+            <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+            Anteriores ({past.length})
+          </summary>
+          <ul className="divide-y divide-blush-100 opacity-70">
+            {past.map((i) => (
+              <BlockRow key={i.id} item={i} onRemove={onRemove} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
 
 export function AdminBlocking() {
   const blockedDates = useAppStore((s) => s.blockedDates);
@@ -16,6 +106,9 @@ export function AdminBlocking() {
   const removeBlockedRange = useAppStore((s) => s.removeBlockedRange);
 
   const [scopeProfessionalId, setScopeProfessionalId] = useState(currentProfessional?.id ?? "");
+
+  // No celular só um dos dois cartões aparece por vez; no desktop, os dois lado a lado.
+  const [mobileTab, setMobileTab] = useState<"day" | "range">("day");
 
   const today = toDateInputValue(new Date());
 
@@ -91,20 +184,24 @@ export function AdminBlocking() {
   const sortedDates = [...scopedDates].sort((a, b) => a.date.localeCompare(b.date));
   const sortedRanges = [...scopedRanges].sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
 
+  const tabs = [
+    { id: "day" as const, label: "Dia inteiro", icon: CalendarOff },
+    { id: "range" as const, label: "Horário", icon: Clock3 },
+  ];
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl text-rose-900">Bloqueio de horários</h1>
-          <p className="text-sm text-ink-500 mt-1">
-            Bloqueie dias inteiros (folgas, feriados) ou apenas um intervalo de horário específico (almoço, compromissos).
-          </p>
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl sm:text-2xl text-rose-900">Bloqueios</h1>
+          <p className="text-sm text-ink-500">Folgas, feriados e intervalos sem atendimento.</p>
         </div>
         {isAdmin && (
           <select
+            aria-label="Profissional"
             value={scopeProfessionalId}
             onChange={(e) => setScopeProfessionalId(e.target.value)}
-            className="rounded-lg border border-blush-300 px-3 py-2 text-sm"
+            className={`${inputClass} sm:w-56 font-medium`}
           >
             {professionals.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
@@ -113,44 +210,57 @@ export function AdminBlocking() {
         )}
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-blush-200 p-6 shadow-soft">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="h-9 w-9 rounded-full bg-blush-100 flex items-center justify-center text-rose-600">
-              <CalendarOff className="h-4 w-4" />
-            </div>
-            <h2 className="font-display text-lg text-rose-800">Bloquear um dia inteiro</h2>
-          </div>
+      <div className="lg:hidden grid grid-cols-2 gap-1 rounded-xl bg-blush-100 p-1">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-pressed={mobileTab === t.id}
+            onClick={() => setMobileTab(t.id)}
+            className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors ${
+              mobileTab === t.id ? "bg-white text-rose-700 shadow-sm" : "text-ink-500"
+            }`}
+          >
+            <t.icon className="h-4 w-4" /> {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
+        <section
+          className={`${mobileTab === "day" ? "" : "hidden"} lg:block bg-white rounded-2xl border border-blush-200 p-4 sm:p-5 shadow-soft`}
+        >
+          <h2 className="font-display text-lg text-rose-800">Bloquear dia inteiro</h2>
+          <p className="text-xs text-ink-500 mb-3">Toque em um ou mais dias e bloqueie todos de uma vez.</p>
 
           <form onSubmit={handleBlockDate} className="space-y-3">
-            <p className="text-xs text-ink-500">
-              Clique em quantos dias quiser (não precisam ser seguidos) e depois bloqueie todos de uma vez.
-            </p>
-            <BlockRangeCalendar
-              blockedSet={scopedBlockedSet}
-              selectedDays={selectedDays}
-              onToggleDay={toggleDay}
-            />
+            {/* Tira a moldura interna do calendário para os dias ficarem maiores e fáceis de tocar. */}
+            <div className="mx-auto max-w-sm [&>div]:border-0 [&>div]:p-0">
+              <BlockRangeCalendar
+                blockedSet={scopedBlockedSet}
+                selectedDays={selectedDays}
+                onToggleDay={toggleDay}
+              />
+            </div>
             {sortedSelectedDays.length > 0 && (
-              <p className="text-sm text-ink-700">
+              <p className="rounded-lg bg-blush-50 px-3 py-2 text-xs text-ink-700">
                 Vai bloquear {sortedSelectedDays.length === 1 ? "o dia" : `${sortedSelectedDays.length} dias`}:{" "}
                 <strong>{sortedSelectedDays.map((d) => formatDateBR(d)).join(", ")}</strong>
               </p>
             )}
-            <div>
-              <label className="block text-xs font-medium text-ink-500 mb-1">Motivo (opcional)</label>
+            <Field label="Motivo (opcional)">
               <input
                 value={dateReason}
                 onChange={(e) => setDateReason(e.target.value)}
                 placeholder="Ex.: Folga, feriado, viagem"
-                className="w-full rounded-lg border border-blush-300 px-3 py-2 text-sm"
+                className={inputClass}
               />
-            </div>
+            </Field>
             {dateError && <p className="text-xs text-red-600">{dateError}</p>}
             <button
               type="submit"
               disabled={blockingDays || sortedSelectedDays.length === 0}
-              className="inline-flex items-center gap-2 rounded-full bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 transition-colors"
+              className={primaryButton}
             >
               <Ban className="h-4 w-4" />{" "}
               {blockingDays
@@ -161,107 +271,77 @@ export function AdminBlocking() {
             </button>
           </form>
 
-          <div className="mt-6 space-y-2 max-h-72 overflow-y-auto scrollbar-thin pr-1">
-            {sortedDates.length === 0 && <p className="text-xs text-ink-500">Nenhuma data bloqueada.</p>}
-            {sortedDates.map((b) => (
-              <div key={b.id} className="flex items-center justify-between gap-3 rounded-xl bg-blush-50 px-4 py-2.5">
-                <div>
-                  <p className="text-sm font-medium text-ink-900">{formatDateBR(b.date)}</p>
-                  {b.reason && <p className="text-xs text-ink-500">{b.reason}</p>}
-                </div>
-                <button
-                  onClick={() => removeBlockedDate(b.id)}
-                  className="p-1.5 rounded-lg text-ink-500 hover:text-red-600 hover:bg-red-50"
-                  aria-label="Remover bloqueio"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
+          <BlockList
+            items={sortedDates.map((b) => ({ id: b.id, date: b.date, title: formatDateBR(b.date), reason: b.reason }))}
+            today={today}
+            emptyText="Nenhuma data bloqueada."
+            onRemove={removeBlockedDate}
+          />
+        </section>
 
-        <div className="bg-white rounded-2xl border border-blush-200 p-6 shadow-soft">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="h-9 w-9 rounded-full bg-blush-100 flex items-center justify-center text-rose-600">
-              <Clock3 className="h-4 w-4" />
-            </div>
-            <h2 className="font-display text-lg text-rose-800">Bloquear um horário específico</h2>
-          </div>
+        <section
+          className={`${mobileTab === "range" ? "" : "hidden"} lg:block bg-white rounded-2xl border border-blush-200 p-4 sm:p-5 shadow-soft`}
+        >
+          <h2 className="font-display text-lg text-rose-800">Bloquear um horário</h2>
+          <p className="text-xs text-ink-500 mb-3">Para almoço, consultas e outros compromissos.</p>
 
           <form onSubmit={handleBlockRange} className="space-y-3">
-            <div>
-              <label className="block text-xs font-medium text-ink-500 mb-1">Data</label>
-              <input
-                type="date"
-                required
-                min={today}
-                value={rangeDate}
-                onChange={(e) => setRangeDate(e.target.value)}
-                className="w-full rounded-lg border border-blush-300 px-3 py-2 text-sm"
-              />
-            </div>
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-ink-500 mb-1">Das</label>
+              <Field label="Data" className="col-span-2">
+                <input
+                  type="date"
+                  required
+                  min={today}
+                  value={rangeDate}
+                  onChange={(e) => setRangeDate(e.target.value)}
+                  className={dateTimeClass}
+                />
+              </Field>
+              <Field label="Das">
                 <input
                   type="time"
                   required
                   value={rangeStart}
                   onChange={(e) => setRangeStart(e.target.value)}
-                  className="w-full rounded-lg border border-blush-300 px-3 py-2 text-sm"
+                  className={dateTimeClass}
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-ink-500 mb-1">Até</label>
+              </Field>
+              <Field label="Até">
                 <input
                   type="time"
                   required
                   value={rangeEnd}
                   onChange={(e) => setRangeEnd(e.target.value)}
-                  className="w-full rounded-lg border border-blush-300 px-3 py-2 text-sm"
+                  className={dateTimeClass}
                 />
-              </div>
+              </Field>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-ink-500 mb-1">Motivo (opcional)</label>
+            <Field label="Motivo (opcional)">
               <input
                 value={rangeReason}
                 onChange={(e) => setRangeReason(e.target.value)}
                 placeholder="Ex.: Almoço, consulta médica"
-                className="w-full rounded-lg border border-blush-300 px-3 py-2 text-sm"
+                className={inputClass}
               />
-            </div>
+            </Field>
             {rangeError && <p className="text-xs text-red-600">{rangeError}</p>}
-            <button
-              type="submit"
-              className="inline-flex items-center gap-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-5 py-2.5 transition-colors"
-            >
+            <button type="submit" className={primaryButton}>
               <Ban className="h-4 w-4" /> Bloquear horário
             </button>
           </form>
 
-          <div className="mt-6 space-y-2 max-h-72 overflow-y-auto scrollbar-thin pr-1">
-            {sortedRanges.length === 0 && <p className="text-xs text-ink-500">Nenhum horário bloqueado.</p>}
-            {sortedRanges.map((r) => (
-              <div key={r.id} className="flex items-center justify-between gap-3 rounded-xl bg-blush-50 px-4 py-2.5">
-                <div>
-                  <p className="text-sm font-medium text-ink-900">
-                    {formatDateBR(r.date)} · {r.startTime}–{r.endTime}
-                  </p>
-                  {r.reason && <p className="text-xs text-ink-500">{r.reason}</p>}
-                </div>
-                <button
-                  onClick={() => removeBlockedRange(r.id)}
-                  className="p-1.5 rounded-lg text-ink-500 hover:text-red-600 hover:bg-red-50"
-                  aria-label="Remover bloqueio"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
+          <BlockList
+            items={sortedRanges.map((r) => ({
+              id: r.id,
+              date: r.date,
+              title: `${formatDateBR(r.date)} · ${r.startTime}–${r.endTime}`,
+              reason: r.reason,
+            }))}
+            today={today}
+            emptyText="Nenhum horário bloqueado."
+            onRemove={removeBlockedRange}
+          />
+        </section>
       </div>
     </div>
   );
