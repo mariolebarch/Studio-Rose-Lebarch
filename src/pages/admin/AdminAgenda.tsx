@@ -17,6 +17,7 @@ import { formatDateBR, toDateInputValue } from "../../utils/slots";
 import { serviceCategories } from "../../data/services";
 import { TimeSlotGrid } from "../../components/booking/TimeSlotGrid";
 import { buildReminderMessage, whatsappLinkToPhone } from "../../utils/whatsapp";
+import { DayPicker } from "../../components/admin/PeriodPicker";
 
 // Texto de 16px no celular: abaixo disso o iPhone dá zoom na tela ao tocar no campo.
 const controlClass =
@@ -371,13 +372,21 @@ export function AdminAgenda() {
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
-            <input
-              type="date"
+            <DayPicker
               value={filterDate}
-              onChange={(e) => setFilterDate(e.target.value)}
-              disabled={showAll}
-              aria-label="Data"
-              className="h-10 flex-1 min-w-0 appearance-none bg-transparent px-1 text-center text-base sm:text-sm text-ink-900 focus:outline-none"
+              onChange={setFilterDate}
+              wrapperClassName="relative flex-1 min-w-0"
+              renderTrigger={(open, label) => (
+                <button
+                  type="button"
+                  onClick={open}
+                  disabled={showAll}
+                  aria-label="Escolher data"
+                  className="h-10 w-full flex items-center justify-center px-1 text-center text-base sm:text-sm font-medium text-ink-900 disabled:opacity-40"
+                >
+                  {label}
+                </button>
+              )}
             />
             <button
               type="button"
@@ -623,14 +632,13 @@ export function AdminAgenda() {
                 <h3 className={sectionLabelClass}>Data e horário</h3>
                 <label className="block">
                   <span className={fieldLabelClass}>Data</span>
-                  <input
-                    type="date"
-                    min={toDateInputValue(new Date())}
+                  <DayPicker
                     value={manualForm.date}
-                    onChange={(e) =>
-                      setManualForm((f) => ({ ...f, date: e.target.value, time: editingId ? f.time : null }))
+                    minDate={toDateInputValue(new Date())}
+                    onChange={(date) =>
+                      setManualForm((f) => ({ ...f, date, time: editingId ? f.time : null }))
                     }
-                    className={fieldClass}
+                    wrapperClassName="relative"
                   />
                 </label>
 

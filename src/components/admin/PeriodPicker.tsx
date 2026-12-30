@@ -128,7 +128,19 @@ function TriggerButton({ label, onClick }: { label: string; onClick: () => void 
   );
 }
 
-export function DayPicker({ value, onChange }: { value: string; onChange: (date: string) => void }) {
+export function DayPicker({
+  value,
+  onChange,
+  minDate,
+  renderTrigger,
+  wrapperClassName,
+}: {
+  value: string;
+  onChange: (date: string) => void;
+  minDate?: string;
+  renderTrigger?: (open: () => void, label: string) => React.ReactNode;
+  wrapperClassName?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [y, m] = value.split("-").map(Number);
   const [viewYear, setViewYear] = useState(y);
@@ -156,8 +168,8 @@ export function DayPicker({ value, onChange }: { value: string; onChange: (date:
   });
 
   return (
-    <div ref={ref} className="relative w-full sm:w-64">
-      <TriggerButton label={label} onClick={openPicker} />
+    <div ref={ref} className={wrapperClassName ?? "relative w-full sm:w-64"}>
+      {renderTrigger ? renderTrigger(openPicker, label) : <TriggerButton label={label} onClick={openPicker} />}
       {open && (
         <PopoverShell title="Escolher dia" onClose={() => setOpen(false)}>
           <MonthNav viewYear={viewYear} viewMonth={viewMonth} onPrev={() => shiftMonth(-1)} onNext={() => shiftMonth(1)} />
@@ -167,17 +179,21 @@ export function DayPicker({ value, onChange }: { value: string; onChange: (date:
               if (!date) return <div key={`e-${i}`} />;
               const isSelected = date === value;
               const isToday = date === toDateInputValue(new Date());
+              const disabled = !!minDate && date < minDate;
               return (
                 <button
                   key={date}
                   type="button"
+                  disabled={disabled}
                   onClick={() => {
                     onChange(date);
                     setOpen(false);
                   }}
                   className={`aspect-square rounded-lg text-sm font-medium transition-colors flex items-center justify-center
-                    ${isSelected ? "bg-rose-600 text-white" : "hover:bg-blush-100 text-ink-900"}
-                    ${!isSelected && isToday ? "ring-1 ring-inset ring-rose-300" : ""}
+                    ${isSelected ? "bg-rose-600 text-white" : ""}
+                    ${!isSelected && !disabled ? "hover:bg-blush-100 text-ink-900" : ""}
+                    ${disabled ? "text-ink-500/30 cursor-not-allowed line-through decoration-1" : ""}
+                    ${!isSelected && !disabled && isToday ? "ring-1 ring-inset ring-rose-300" : ""}
                   `}
                 >
                   {Number(date.split("-")[2])}

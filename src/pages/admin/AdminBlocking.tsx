@@ -3,6 +3,7 @@ import { Ban, ChevronDown, Clock3, Trash2, CalendarOff } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { formatDateBR, toDateInputValue } from "../../utils/slots";
 import { BlockRangeCalendar } from "../../components/admin/BlockRangeCalendar";
+import { DayPicker } from "../../components/admin/PeriodPicker";
 
 // text-base no celular evita o zoom automático do iPhone ao focar o campo.
 const inputClass =
@@ -305,14 +306,7 @@ export function AdminBlocking() {
           <form onSubmit={handleBlockRange} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <Field label="Data" className="col-span-2">
-                <input
-                  type="date"
-                  required
-                  min={today}
-                  value={rangeDate}
-                  onChange={(e) => setRangeDate(e.target.value)}
-                  className={dateTimeClass}
-                />
+                <DayPicker value={rangeDate} minDate={today} onChange={setRangeDate} wrapperClassName="relative" />
               </Field>
               <Field label="Das">
                 <input
