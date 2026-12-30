@@ -26,7 +26,7 @@ export function buildReminderMessage(params: {
 }) {
   const { serviceNames, date, startTime, clientName } = params;
   return (
-    `Oi, ${clientName}! 💅 Aqui é a Rosely, do Studio Rosely Lebarch.\n` +
+    `Olá, ${clientName}, tudo bem?\n\n` +
     `Passando para lembrar do seu horário:\n\n` +
     `Procedimento(s): ${serviceNames.join(" + ")}\n` +
     `Data: ${formatDateBR(date)}\n` +
