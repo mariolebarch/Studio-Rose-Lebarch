@@ -115,14 +115,27 @@ function PopoverShell({
   );
 }
 
-function TriggerButton({ label, onClick }: { label: string; onClick: () => void }) {
+function TriggerButton({
+  label,
+  onClick,
+  disabled,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-10 w-full items-center gap-2 rounded-lg border border-blush-300 bg-white px-3 text-sm font-medium text-ink-900 hover:border-rose-400 transition-colors"
+      disabled={disabled}
+      className={`inline-flex h-10 w-full items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors ${
+        disabled
+          ? "border-blush-200 bg-blush-50/60 text-ink-500/60 cursor-not-allowed"
+          : "border-blush-300 bg-white text-ink-900 hover:border-rose-400"
+      }`}
     >
-      <CalendarDays className="h-4 w-4 text-rose-600 shrink-0" />
+      <CalendarDays className={`h-4 w-4 shrink-0 ${disabled ? "text-ink-500/40" : "text-rose-600"}`} />
       <span className="truncate">{label}</span>
     </button>
   );
@@ -134,12 +147,14 @@ export function DayPicker({
   minDate,
   renderTrigger,
   wrapperClassName,
+  disabled,
 }: {
   value: string;
   onChange: (date: string) => void;
   minDate?: string;
   renderTrigger?: (open: () => void, label: string) => React.ReactNode;
   wrapperClassName?: string;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [y, m] = value.split("-").map(Number);
@@ -148,6 +163,7 @@ export function DayPicker({
   const ref = useClickOutside(() => setOpen(false));
 
   function openPicker() {
+    if (disabled) return;
     const [cy, cm] = value.split("-").map(Number);
     setViewYear(cy);
     setViewMonth(cm - 1);
@@ -169,8 +185,12 @@ export function DayPicker({
 
   return (
     <div ref={ref} className={wrapperClassName ?? "relative w-full sm:w-64"}>
-      {renderTrigger ? renderTrigger(openPicker, label) : <TriggerButton label={label} onClick={openPicker} />}
-      {open && (
+      {renderTrigger ? (
+        renderTrigger(openPicker, label)
+      ) : (
+        <TriggerButton label={label} onClick={openPicker} disabled={disabled} />
+      )}
+      {open && !disabled && (
         <PopoverShell title="Escolher dia" onClose={() => setOpen(false)}>
           <MonthNav viewYear={viewYear} viewMonth={viewMonth} onPrev={() => shiftMonth(-1)} onNext={() => shiftMonth(1)} />
           <WeekdayRow />

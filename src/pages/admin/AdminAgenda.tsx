@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CalendarX2,
+  Info,
 } from "lucide-react";
 import { useAppStore, type Appointment } from "../../store/useAppStore";
 import { formatDateBR, toDateInputValue } from "../../utils/slots";
@@ -630,11 +631,23 @@ export function AdminAgenda() {
 
               <section className="space-y-3 border-t border-blush-200 pt-4">
                 <h3 className={sectionLabelClass}>Data e horário</h3>
+
+                {!(manualForm.professionalId && manualSelectedServices.length > 0) && (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-gold-400/50 bg-gold-400/10 px-3.5 py-3">
+                    <Info className="h-4 w-4 text-gold-600 shrink-0 mt-0.5" />
+                    <p className="text-sm text-ink-800">
+                      Escolha {manualForm.professionalId ? "pelo menos um procedimento" : "a profissional e pelo menos um procedimento"}{" "}
+                      acima para liberar a escolha de horário.
+                    </p>
+                  </div>
+                )}
+
                 <label className="block">
                   <span className={fieldLabelClass}>Data</span>
                   <DayPicker
                     value={manualForm.date}
                     minDate={toDateInputValue(new Date())}
+                    disabled={!(manualForm.professionalId && manualSelectedServices.length > 0)}
                     onChange={(date) =>
                       setManualForm((f) => ({ ...f, date, time: editingId ? f.time : null }))
                     }
@@ -673,12 +686,7 @@ export function AdminAgenda() {
                       />
                     </div>
                   )
-                ) : (
-                  <p className="text-xs text-ink-500">
-                    Escolha {manualForm.professionalId ? "os procedimentos" : "a profissional e os procedimentos"} acima
-                    para definir o horário.
-                  </p>
-                )}
+                ) : null}
               </section>
 
               <section className="space-y-3 border-t border-blush-200 pt-4">
