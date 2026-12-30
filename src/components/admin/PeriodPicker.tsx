@@ -129,10 +129,10 @@ function TriggerButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex h-10 w-full items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors ${
+      className={`inline-flex h-11 w-full items-center gap-2 rounded-lg border-2 px-3 text-sm font-semibold transition-colors ${
         disabled
           ? "border-blush-200 bg-blush-50/60 text-ink-500/60 cursor-not-allowed"
-          : "border-blush-300 bg-white text-ink-900 hover:border-rose-400"
+          : "border-rose-400 bg-blush-50 text-rose-800 hover:bg-blush-100 hover:border-rose-500 active:bg-blush-100"
       }`}
     >
       <CalendarDays className={`h-4 w-4 shrink-0 ${disabled ? "text-ink-500/40" : "text-rose-600"}`} />
