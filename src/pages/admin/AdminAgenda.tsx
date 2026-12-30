@@ -642,7 +642,7 @@ export function AdminAgenda() {
                   </div>
                 )}
 
-                <label className="block">
+                <div className="block">
                   <span className={fieldLabelClass}>Data</span>
                   <DayPicker
                     value={manualForm.date}
@@ -653,7 +653,7 @@ export function AdminAgenda() {
                     }
                     wrapperClassName="relative"
                   />
-                </label>
+                </div>
 
                 {manualForm.professionalId && manualSelectedServices.length > 0 ? (
                   editingId ? (

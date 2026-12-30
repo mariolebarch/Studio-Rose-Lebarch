@@ -305,9 +305,10 @@ export function AdminBlocking() {
 
           <form onSubmit={handleBlockRange} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Data" className="col-span-2">
+              <div className="block min-w-0 col-span-2">
+                <span className="block text-xs font-medium text-ink-500 mb-1">Data</span>
                 <DayPicker value={rangeDate} minDate={today} onChange={setRangeDate} wrapperClassName="relative" />
-              </Field>
+              </div>
               <Field label="Das">
                 <input
                   type="time"

@@ -23,11 +23,11 @@ function monthGridCells(viewYear: number, viewMonth: number) {
 function useClickOutside(onOutside: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    function handle(e: MouseEvent) {
+    function handle(e: PointerEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) onOutside();
     }
-    document.addEventListener("mousedown", handle);
-    return () => document.removeEventListener("mousedown", handle);
+    document.addEventListener("pointerdown", handle);
+    return () => document.removeEventListener("pointerdown", handle);
   }, [onOutside]);
   return ref;
 }
