@@ -12,9 +12,7 @@ import {
   X,
   Users,
   ClipboardList,
-  ShieldAlert,
   ArrowLeft,
-  ChevronRight,
   Bell,
 } from "lucide-react";
 import { Monogram } from "../../components/decor/Icons";
@@ -48,7 +46,6 @@ export function AdminLayout() {
   const logout = useAppStore((s) => s.logout);
   const currentProfessional = useAppStore((s) => s.currentProfessional);
   const isAdmin = useAppStore((s) => s.isAdmin);
-  const mfaEnrolled = useAppStore((s) => s.mfaEnrolled);
   const notifications = useAppStore((s) => s.notifications);
   const fetchNotifications = useAppStore((s) => s.fetchNotifications);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -158,19 +155,6 @@ export function AdminLayout() {
         </header>
 
         <main className="max-w-6xl mx-auto px-4 pt-4 pb-[calc(5rem_+_env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pt-6 lg:pb-8">
-          {isAdmin && !mfaEnrolled && (
-            <Link
-              to="/admin/configuracoes"
-              className="mb-4 flex items-center gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-amber-800 hover:bg-amber-100 transition-colors"
-            >
-              <ShieldAlert className="h-4 w-4 shrink-0" />
-              <span className="flex-1 min-w-0 text-xs leading-snug">
-                <strong className="font-semibold">Ative a verificação em duas etapas (2FA).</strong> Sua conta ainda
-                não tem essa proteção.
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0" />
-            </Link>
-          )}
           <Outlet />
         </main>
       </div>
